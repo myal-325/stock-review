@@ -1,0 +1,445 @@
+/* 新版（Vue）增量样式：复用 style.css 的 tokens 与骨架，这里只补缺口 */
+.boot{padding:48px;color:var(--mut);text-align:center}
+.mktcard .mt{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mktcard .mt:nth-child(6n){border-right:0}
+.mktcard .mkt{border-top:1px solid var(--line)}
+.mt .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mt .duo .mv{font-size:24px;font-family:var(--font-mono)}
+.mt .mnote{margin-top:2px;color:var(--dim);font-size:11.5px}
+
+.cw{position:relative;padding:2px 0 0}
+.cw svg{display:block;width:100%;height:auto}
+.tip{position:fixed;left:-9999px;top:-9999px;z-index:60;background:#15181d;color:#fff;
+  border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.5;pointer-events:none;
+  box-shadow:0 6px 20px rgba(0,0,0,.22);white-space:nowrap;opacity:0}
+.tip.on{opacity:1;transition:opacity .08s ease-out}
+.tip i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:1px}
+
+.doc{font-size:13px;line-height:1.85;color:var(--body)}
+.doc .h{display:block;margin:14px 0 6px;font-size:13.5px;font-weight:700;color:var(--fg)}
+.doc .h:first-child{margin-top:0}
+.doc .p,.doc .li{display:block}
+.doc .n{font-variant-numeric:tabular-nums}
+.doc .up{color:var(--up)}
+.doc .down{color:var(--down)}
+.doc .dim{color:var(--dim)}
+
+.railcard .rl{letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.railcard .rl>span{flex:0 0 auto;white-space:nowrap}
+.railcard .rl>b{flex:1 1 auto;text-align:right;white-space:nowrap}
+.railcard .rl:last-child{border-bottom:0}
+.railcard .rl b{font-weight:650}
+.railcard .rl span{color:var(--mut);font-size:12px}
+
+@media(max-width:900px){
+  .mktcard .mt{border-right:1px solid var(--line)}
+  .mktcard .mt:last-child{border-right:1px solid var(--line)}
+}
+
+.mkt.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mt .mv.nowrap{white-space:nowrap;font-size:20px}
+.mt .mv.nowrap span{font-size:20px}
+@media(max-width:900px){.mkt.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 顶栏：品牌 + 右侧口径/判定，单行对齐；窄屏分两行 */
+.topbar{display:flex;align-items:center;gap:16px;padding:12px max(20px,calc((100vw - 1480px)/2))}
+.topbar .brand{font-size:16.5px;font-weight:650;letter-spacing:-.01em;color:var(--fg)}
+.topbar .brand .dot{color:var(--mut);margin:0 6px}
+.topbar .brand .phase{font-weight:600;color:var(--mut);font-size:12.5px}
+.topbar .hd-sub{font-size:12px;color:var(--mut);white-space:nowrap;margin-left:4px}
+.topbar .dot{display:inline}
+.topbar .topright{margin-left:auto;display:flex;align-items:center;gap:12px;min-width:0}
+.topbar .cnote{font-size:12px;color:var(--mut);white-space:nowrap}
+@media(max-width:720px){
+  .topbar{flex-wrap:wrap;row-gap:6px;padding:10px 14px}
+  .topbar .brand{flex:1 1 100%;font-size:15px;flex-wrap:nowrap;white-space:nowrap;gap:6px;overflow:hidden}
+  .topbar .hd-sub{display:none}
+  .topbar .topright{flex-basis:100%;margin-left:0;justify-content:space-between;gap:8px}
+  .topbar .cnote{font-size:11.5px}
+  .topbar .chip{height:28px;font-size:12px}
+}
+
+/* 今日大盘磁贴：两创与其他块同基线，价格行对齐 */
+.mkt .mt{display:flex;flex-direction:column;gap:2px}
+.mkt .mt .mk{line-height:16px}
+.mkt .mt .mv{line-height:1.25;white-space:nowrap}
+.mkt .mt .mc{line-height:16px;white-space:nowrap}
+.mkt .mt .mnote{line-height:15px}
+.mkt .mt.wide .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:0}
+.mkt .mt.wide .duo>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mkt .mt.wide .duo em{font-style:normal;font-size:10.5px;color:var(--mut);margin-right:4px}
+
+/* ===== 卡片式改版 ===== */
+.secttl{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px;padding:0 2px}
+.secttl h2{margin:0;font-size:13.5px;font-weight:650;letter-spacing:.01em}
+.secttl .cnote{font-size:11.5px}
+
+.mkt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0}
+.mkt .mt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  box-shadow:none;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mkt .mt .mk{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt .mt .mv{font-size:22px;font-weight:650;line-height:1.2;white-space:nowrap;
+  font-variant-numeric:tabular-nums;transform-origin:left center}
+.mkt .mt .mc{font-size:12px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mkt .mt .mnote{font-size:11px;color:var(--mut);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkt .mt .na{color:#c0392b}
+
+.bmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.bmp .bm{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  box-shadow:none;min-width:0}
+.bmp .bm .mk{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bmp .bm .mv{font-size:20px;font-weight:650;line-height:1.25;margin-top:2px;font-variant-numeric:tabular-nums}
+
+.sects{display:flex;flex-direction:column;gap:12px}
+.sect{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  box-shadow:none;min-width:0}
+.sect h3{margin:0 0 6px;font-size:12px;font-weight:650;color:var(--fg);letter-spacing:.01em}
+.sect .doc{font-size:12.5px;line-height:1.62;color:var(--fg2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+
+@media (max-width:1180px){.mkt{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .mkt{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bmp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid2{grid-template-columns:1fr}
+  .mkt .mt .mv{font-size:20px}
+}
+
+/* 卡片式：底色、阴影、内边距收口 */
+body{background:#f3f4f6}
+.sect .doc{padding:0;margin:0}
+.sect h3{color:#111418}
+.sect{box-shadow:none}
+.mkt .mt,.bmp .bm{box-shadow:none}
+.sects .sect .doc .h{display:none}
+
+/* 观察两栏：等高 + 内部股票卡 */
+.grid2{align-items:stretch}
+.grid2 > .sect{height:100%;display:flex;flex-direction:column}
+.grid2 > .sect .doc{flex:1}
+.stk{border:1px solid var(--line);border-radius:10px;background:#fafbfc;padding:8px 10px;margin:8px 0 0}
+.stk:first-child{margin-top:0}
+.stk .sn{font-size:12.5px;font-weight:650;line-height:1.55;color:var(--fg)}
+.stk .sr{font-size:12px;line-height:1.65;color:var(--body);padding-left:0}
+.splain{font-size:12.5px;line-height:1.7;color:var(--body);margin-top:8px}
+
+/* 字体（移植自 dsh-yal）：数字与等宽场景统一 JetBrains Mono，标题用 JetBrains Maple Mono */
+.mt .mv,.mt .mc,.mt .ma,.mt .mnote,.mkt .bm,.mkt .bn,.secttl .cnote,
+.bmp .bv,.chart .etick,.elegend,.wcard .wc,.arow .av,.stk .sc{font-family:var(--font-mono)}
+.secttl h2,.mktcard .ctitle,.ehead h2{font-family:var(--font-title)}
+
+/* 等宽字体适配：等宽字面更宽，窄屏需收字距/字号，避免折行与挤压 */
+.topbar .inner{gap:12px}
+.chip{white-space:nowrap}
+.rl .k,.railcard .lab{white-space:nowrap}
+.bmp .bm .mv{white-space:nowrap}
+@media (max-width:900px){
+  .topbar .chip{font-size:11.5px;height:26px;padding:0 9px}
+  .bmp .bm .mv{font-size:17px}
+  .bmp .bm{padding:10px 12px}
+  .mt .mv{font-size:20px}
+  .mt .mc{font-size:12px}
+  .doc{font-size:13px}
+}
+
+/* 关键读数：判定这类长文本行，值紧跟标签左对齐，不要 space-between 拉出大洞 */
+.railcard .rl:first-child{gap:8px}
+.railcard .rl:first-child>span{letter-spacing:-.02em}
+.railcard .rl:first-child>b{flex:1 1 auto;text-align:left;white-space:normal;font-size:13.5px;letter-spacing:-.03em;line-height:1.5}
+.railcard .rl>b{letter-spacing:-.03em;font-size:13.5px}
+
+/* 磁贴/宽度卡：去掉卡片之间的灰缝，合并成一张卡 + 1px 分隔线 */
+.mkt{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:10px}
+.mkt .mt{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0}
+.mkt .mt:nth-child(6n){border-right:0}
+.bmp{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:12px}
+.bmp .bm{background:transparent;border:0;border-right:1px solid var(--line);border-radius:0;padding:12px 14px}
+.bmp .bm:last-child{border-right:0}
+@media (max-width:900px){
+  .mkt{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mkt .mt{border-bottom:1px solid var(--line)}
+  .mkt .mt:nth-child(6n){border-right:1px solid var(--line)}
+  .mkt .mt:nth-child(2n){border-right:0}
+  .mkt .mt:nth-last-child(-n+2){border-bottom:0}
+  .bmp{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bmp .bm{border-bottom:1px solid var(--line)}
+  .bmp .bm:last-child{border-right:0;border-bottom:0}
+  .bmp .bm:nth-child(2n){border-right:0}
+  .bmp .bm:nth-last-child(-n+2){border-bottom:0}
+}
+
+/* 同一板块内不再留灰缝：今日大盘（磁贴+宽度卡）拼成一张，两张图卡拼成一张 */
+.mkt{margin-top:10px;border-radius:var(--r) var(--r) 0 0;border-bottom:0}
+.bmp{margin-top:0;border-radius:0 0 var(--r) var(--r)}
+.two{gap:0}
+.two>.card:first-child{border-radius:var(--r) 0 0 var(--r);border-right:0}
+.two>.card:last-child{border-radius:0 var(--r) var(--r) 0}
+@media (max-width:900px){
+  .mkt{border-radius:var(--r) var(--r) 0 0}
+  .bmp{border-radius:0 0 var(--r) var(--r);margin-top:0;border-top:0}
+  .two>.card:first-child{border-radius:var(--r) var(--r) 0 0;border-right:1px solid var(--line);border-bottom:0}
+  .two>.card:last-child{border-radius:0 0 var(--r) var(--r)}
+}
+
+/* 纵向也去缝：图卡与复盘分节贴合到同一条 1px 线上 */
+.two{margin-top:12px!important;border-radius:var(--r) var(--r) 0 0}
+.two>.card:first-child,.two>.card:last-child{border-bottom:0}
+.sects{gap:0}
+.sects>.sect{border-radius:0;border-top:0}
+.sects>.sect:first-child{border-top:1px solid var(--line)}
+.sects>.sect:last-child{border-radius:0 0 var(--r) var(--r)}
+.grid2{gap:0}
+.grid2>.sect{border-radius:0}
+@media (max-width:900px){
+  .two{border-radius:var(--r) var(--r) 0 0;border-bottom:1px solid var(--line)}
+  .sects>.sect:last-child{border-radius:0 0 var(--r) var(--r)}
+}
+
+/* 顶部大盘块与图卡块贴合；右栏两卡也贴合 */
+.two{margin-top:0!important}
+.bmp{border-bottom:0}
+.rail>.card:first-child{border-radius:var(--r) var(--r) 0 0;border-bottom:0}
+.rail>.card+ .card{margin-top:0!important;border-radius:0 0 var(--r) var(--r)}
+
+/* 整页就是一张大卡片：白底 + 1px 描边 + 12px 圆角，内部分区只用 1px 线，不再有灰缝 */
+.wb{gap:0;padding:0;margin:16px auto 60px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r);align-items:start}
+.main{min-width:0;padding:0}
+.main>.secttl{padding:16px 18px 10px;margin:0}
+.main>.mkt,.main>.bmp,.main>.two,.main>.sects{margin:0!important;border:0;border-radius:0;border-top:1px solid var(--line)}
+.main>.two{gap:0}
+.main>.two>.card{border:0;border-radius:0;padding:14px 16px 12px}
+.main>.two>.card:first-child{border-right:1px solid var(--line)}
+.main>.sects{gap:0}
+.main>.sects>.sect{border:0;border-radius:0;padding:16px 18px;border-top:1px solid var(--line)}
+.main>.sects>.sect:first-child{border-top:0}
+.rail{position:static;gap:0;border-left:1px solid var(--line)}
+.rail>.card{border:0;border-radius:0;margin:0!important;padding:14px 16px}
+.rail>.card+.card{border-top:1px solid var(--line)}
+@media (max-width:900px){
+  .wb{margin:12px auto 40px}
+  .main>.secttl{padding:14px 14px 8px}
+  .main>.sects>.sect{padding:14px}
+  .rail{border-left:0;border-top:1px solid var(--line)}
+}
+
+/* ===== 最终版：白色底板 + 分区卡片，卡片之间的缝是白的（没有灰缝） ===== */
+.wb{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:12px;gap:12px;margin:16px auto 60px;align-items:start}
+.main{min-width:0;display:flex;flex-direction:column;gap:12px}
+.main>.secttl{margin:0;padding:0 2px}
+.main>.mkt,.main>.bmp{margin:0!important;border:1px solid var(--line);border-radius:10px;
+    overflow:hidden;background:var(--panel)}
+.main>.mkt .mt,.main>.bmp .bm{background:var(--panel)}
+.main>.two{margin:0!important;gap:12px;border:0;border-radius:0}
+.main>.two>.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px 16px 12px}
+.main>.sects{gap:12px;border:0}
+.main>.sects>.sect{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px 16px}
+.rail{gap:12px;border-left:0;position:static}
+.rail>.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:0!important;padding:14px 16px}
+@media (max-width:900px){
+  .wb{padding:10px;gap:10px;margin:12px auto 40px}
+  .main{gap:10px}
+  .main>.two{gap:10px}
+  .main>.sects{gap:10px}
+  .rail{gap:10px;border-top:0}
+}
+
+/* 页面背景图（雨夜街景）——玻璃方案：背景本身虚化，不用浅色遮罩压白 */
+body{position:relative;min-height:100vh}
+body::before{
+  content:'';position:fixed;inset:0;z-index:-2;
+  background:url('https://cdn.jsdelivr.net/gh/myal-325/pic-go@main/img/bg.jpg') center/cover no-repeat;
+  filter:blur(3px) saturate(280%) contrast(1.28) brightness(1.12);
+  transform:scale(1.04);
+}
+/* 只留一层很淡的暗角，避免四角发亮抢视线，不改变整体明暗 */
+body::after{
+  content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 0%,rgba(8,12,20,0) 45%,rgba(8,12,20,.28) 100%);
+}
+/* 底板：玻璃（模糊 + 增色 + 叠白 + 亮边 + 内发光厚度） */
+.wb{
+  background:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.16) 100%);
+  -webkit-backdrop-filter:blur(12px) saturate(200%);
+  backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 56px rgba(255,255,255,.32),0 24px 64px rgba(6,10,18,.38);
+}
+/* 卡片：略透的白，叠在玻璃上，保证读数清晰 */
+.main>.mkt,.main>.bmp,.main>.two>.card,.main>.sects>.sect,.rail>.card{
+  background:rgba(255,255,255,.76);
+  -webkit-backdrop-filter:blur(10px) saturate(170%);
+  backdrop-filter:blur(10px) saturate(170%);
+  border:1px solid rgba(255,255,255,.6);
+  box-shadow:inset 0 0 18px rgba(255,255,255,.35),0 8px 24px rgba(6,10,18,.14);
+}
+
+/* 背景图下的章节标题：加一层浅色底，避免压在图上读不清 */
+.main>.secttl{
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(12px) saturate(160%);
+  backdrop-filter:blur(12px) saturate(160%);
+  border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:7px 12px;margin:0 0 8px;
+  box-shadow:inset 0 0 12px rgba(255,255,255,.25);
+}
+
+/* 排版精简：右栏单卡、节间距收紧 */
+.rail>{position:static}
+.railcard{padding:12px 14px}
+.railcard .selwrap{margin-bottom:8px}
+.railcard .rl{padding:6px 0}
+.railcard .rl:first-of-type{padding-top:0}
+.main>.sects{gap:8px}
+.main>.sects>.sect{padding:12px 14px}
+.main>.secttl{padding:6px 11px;margin:0 0 8px}
+.main>.secttl h2{font-size:13px}
+.bmp .bm{padding:12px 14px}
+
+/* 右栏随滚动跟随 + 正文紧凑 */
+.rail{position:sticky;top:70px;align-self:start}
+@media (max-width:900px){.rail{position:static}}
+.doc,.sect,.stk{line-height:1.5}
+.doc .p,.doc .li{line-height:1.5}
+
+/* 精简第二轮：正文与卡片内边距再收一档 */
+.main>.sects>.sect{padding:10px 13px}
+.main>.secttl{padding:6px 13px;margin:0 0 6px}
+.main>.secttl h2{font-size:12.5px}
+.doc{line-height:1.62}
+.stk{padding:8px 10px}
+
+/* ===== 界面元素统一：一套 token ===== */
+:root{
+  --fs-h:12.5px;    /* 块标题 */
+  --fs-l:11.5px;    /* 小标签 / 刻度 / 图例 */
+  --fs-b:12.5px;    /* 正文 */
+  --fs-n:20px;      /* 主数值 */
+  --fs-n2:13.5px;   /* 次数值 */
+  --r-card:10px;    /* 卡片圆角 */
+}
+/* 块标题：磁贴区外的所有标题同字号同字重 */
+.secttl h2,.sect h3,.ehead h2,.mktcard .ctitle,.railcard .mk{
+  font-size:var(--fs-h);font-weight:650;color:var(--fg);letter-spacing:.01em;
+}
+/* 主数值：磁贴、宽度卡统一 20px */
+.mkt .mt .mv,.bmp .bm .mv,.mt .mv.nowrap,.mt .mv.nowrap span{font-size:var(--fs-n);font-weight:650}
+/* 次数值 */
+.mkt .mt .mc,.railcard .rl b,.bm .mc{font-size:var(--fs-n2);font-weight:650}
+/* 小标签 */
+.mkt .mt .mk,.mkt .mt .mnote,.bmp .bm .mk,.bmp .bm .mnote,.cnote,.railcard .rl>span,.elegend,.etick,.hd-sub{
+  font-size:var(--fs-l);
+}
+/* 正文 */
+.doc,.sect .doc{font-size:var(--fs-b)}
+/* 卡片内边距与圆角统一 */
+.main>.mkt,.main>.bmp{border-radius:var(--r-card)}
+.main>.two>.card,.main>.sects>.sect,.rail>.card{padding:11px 13px;border-radius:var(--r-card)}
+.main>.secttl{border-radius:8px}
+/* seg / 缩放按钮统一尺寸 */
+.seg button,.zctl button{height:25px;font-size:11.5px;padding:0 8px;border-radius:8px}
+
+/* 窄屏：统一 token 之后再做一次降档，避免 20px 数字被裁 */
+@media (max-width:900px){
+  .mkt .mt .mv,.bmp .bm .mv,.mt .mv.nowrap,.mt .mv.nowrap span{font-size:17px}
+  .railcard .rl b{font-size:13px}
+  .mkt .mt .mc{font-size:11.5px}
+}
+
+/* ===== 容器统一：一种卡片 + 一种标题 ===== */
+:root{
+  --card-bg:rgba(255,255,255,.78);
+  --card-bd:rgba(255,255,255,.6);
+  --card-r:10px;
+  --card-pad:11px 13px;
+  --gap:10px;
+}
+/* 底板：与卡片同色系，只做一层更透的玻璃 */
+.wb{
+  background:rgba(255,255,255,.22);
+  border:1px solid rgba(255,255,255,.5);
+  border-radius:12px;
+  padding:var(--gap);
+  gap:var(--gap);
+}
+/* 所有卡片同一个样子 */
+.main>.two>.card,.main>.sects>.sect,.rail>.card,.main>.mkt,.main>.bmp{
+  background:var(--card-bg);
+  border:1px solid var(--card-bd);
+  border-radius:var(--card-r);
+  padding:var(--card-pad);
+}
+.main>.mkt{padding:0}
+.main>.bmp{padding:0;margin-top:0;border-top:0;border-radius:0 0 var(--card-r) var(--card-r)}
+.main>.mkt{border-radius:var(--card-r) var(--card-r) 0 0;border-bottom:0}
+.rail{gap:var(--gap)}
+.rail>.card{border-radius:var(--card-r)}
+.main>.sects{gap:var(--gap)}
+.main>.two{gap:var(--gap)}
+.main{display:flex;flex-direction:column;gap:var(--gap)}
+/* 分组标题：不再是玻璃条，只是文字 */
+.main>.secttl{
+  background:none;border:0;box-shadow:none;border-radius:0;
+  padding:2px 3px 0;margin:6px 0 -2px;
+}
+.main>.secttl h2{font-size:12.5px;font-weight:650;color:var(--fg);letter-spacing:.02em}
+.main>.secttl .cnote{font-size:11.5px;color:var(--dim)}
+.main>.secttl:first-child{margin-top:0}
+
+/* rail 卡片圆角与主区一致（覆盖早期的 :first-child 分段圆角） */
+.rail>.card,.rail>.card:first-child,.rail>.card+.card{border-radius:var(--card-r);border:1px solid var(--card-bd)}
+
+/* 每个分区 = 一张独立卡片，磁贴与宽度卡也分开 */
+.main>.mkt{border-radius:var(--card-r);border:1px solid var(--card-bd);border-bottom:1px solid var(--card-bd)}
+.main>.bmp{border-radius:var(--card-r);border:1px solid var(--card-bd);margin-top:0}
+.main>.two{gap:var(--gap)!important}
+.main>.two>.card{border-radius:var(--card-r)!important;border:1px solid var(--card-bd)!important}
+
+/* 分组标题：比节标题高一级，左边与卡片内容对齐 */
+.main>.secttl{padding:2px 13px 0;margin:8px 0 0}
+.main>.secttl:first-child{margin-top:0}
+.main>.secttl h2{font-size:13.5px;font-weight:700}
+.main>.secttl+.mkt,.main>.secttl+.bmp,.main>.secttl+.two,.main>.secttl+.sects{margin-top:8px}
+
+/* ⓘ 说明气泡：body 级浮层（卡片有 backdrop-filter，:after 的 fixed 会以卡片为基准） */
+.info:after{display:none!important}
+.gtip{position:fixed;left:-9999px;top:-9999px;z-index:80;max-width:min(260px,calc(100vw - 20px));padding:9px 11px;border-radius:8px;
+  background:#1f2328;color:#fff;font-size:11.5px;line-height:1.55;box-shadow:0 10px 28px rgba(0,0,0,.28);
+  pointer-events:none;opacity:0;transition:opacity .12s;white-space:normal}
+.gtip.measuring{opacity:0!important;left:-9999px;top:0}
+.gtip.on{opacity:1}
+
+/* ===== 最终：取消背景效果 / 分区标题显眼 / 观察名单与整体一致 ===== */
+body::before,body::after{content:none!important;display:none!important;background:none!important;filter:none!important}
+html,body{background:#f1f2f4!important}
+.topbar{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border-bottom:1px solid var(--line)!important;box-shadow:none!important}
+.wb{background:#fff!important;border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(16,24,40,.04)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.main>.mkt,.main>.bmp,.main>.two>.card,.main>.sects>.sect,.rail>.card,.main>.two{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+.main>.mkt,.main>.bmp,.main>.two>.card,.main>.sects>.sect,.rail>.card{
+  background:#fff!important;border:1px solid var(--line)!important}
+
+/* 分区标题：整条底色 + 竖杠 + 加粗 */
+.main>.secttl{margin:0!important;padding:9px 14px!important;border-radius:10px!important;
+  background:#f6f7f9!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.main>.secttl h2{font-size:14.5px!important;font-weight:800!important;color:#111418!important;letter-spacing:0!important}
+.main>.secttl h2::before{content:'';display:inline-block;width:3px;height:14px;margin-right:8px;
+  vertical-align:-2px;border-radius:2px;background:var(--up)}
+.main>.secttl .cnote{font-size:11.5px!important;color:var(--mut)!important}
+@media(max-width:900px){
+  .main>.secttl{padding:8px 12px!important}
+  .main>.secttl h2{font-size:13.5px!important}
+}
+
+/* 观察名单：去掉内层小卡，改成清单行，和整体一致 */
+.grid2{gap:12px!important;align-items:stretch!important}
+.grid2>.sect{border:1px solid var(--line)!important;border-radius:10px!important;padding:12px 14px!important;background:#fff!important}
+.grid2>.sect .stk,.stk{border:0!important;border-radius:0!important;background:transparent!important;
+  padding:8px 0!important;margin:0!important;border-top:1px dashed var(--line)!important}
+.grid2>.sect .stk:first-child,.stk:first-child{border-top:0!important;padding-top:2px!important}
+
+/* 分区标题与其内容贴紧，和上一块拉开 */
+.main>.secttl{margin-bottom:-6px!important}
+.main>.secttl+.mkt,.main>.secttl+.bmp,.main>.secttl+.two,.main>.secttl+.sects{margin-top:0!important}

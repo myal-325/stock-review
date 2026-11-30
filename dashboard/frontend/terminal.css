@@ -1,0 +1,128 @@
+/* ===== 方向 01「复盘终端」结构 × 方向 03「情绪温度」卡片皮（浅色） ===== */
+:root{
+  --t-bg:#f6f7f9;
+  --t-card:#ffffff;
+  --t-line:#e6e9ee;
+  --t-mut:#8b94a1;
+  --t-ink:#12161c;
+  --t-r:14px;
+}
+html,body{
+  background:var(--t-bg)!important;
+  color:var(--t-ink);
+  font-family:var(--font-mono)!important;
+}
+body{letter-spacing:-.01em}
+.topbar{
+  background:rgba(255,255,255,.9)!important;
+  border-bottom:1px solid var(--t-line)!important;
+  backdrop-filter:none!important;
+  padding:10px 20px!important;
+}
+.topbar .brand{font-family:var(--font-mono)}
+.topbar .hd-sub,.topbar .phase,.topbar .dot{color:var(--t-mut)!important;font-size:11.5px!important}
+.topbar .chip.state{
+  background:#fdf3d6!important;border:1px solid #f0dfae!important;
+  color:#5a4510!important;border-radius:6px!important;
+  padding:3px 10px!important;font-size:11.5px!important;font-weight:700!important;
+}
+.wb{
+  background:transparent!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;
+  padding:12px!important;gap:12px!important;
+  max-width:1440px;margin:0 auto!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 300px!important;
+  align-items:start;
+}
+.main{display:flex!important;flex-direction:column;gap:12px!important}
+/* 统一卡片皮 */
+.main>.mkt,.main>.bmp,.main>.two>.card,.main>.sects>.sect,
+.rail>.card{
+  background:var(--t-card)!important;
+  border:1px solid var(--t-line)!important;
+  border-radius:var(--t-r)!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.04)!important;
+  backdrop-filter:none!important;
+}
+/* 分区标签：小灰字，不带底 */
+.main>.secttl{
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;
+  padding:4px 2px 0!important;margin:0!important;
+  display:flex;align-items:baseline;gap:10px;
+}
+.main>.secttl h2{
+  font-size:11.5px!important;font-weight:600!important;
+  color:var(--t-mut)!important;letter-spacing:.14em!important;
+}
+.main>.secttl h2::before{display:none!important}
+.main>.secttl .cnote{font-size:11px;color:var(--t-mut)}
+/* 六格指数 */
+.mkt{
+  display:grid!important;grid-template-columns:repeat(6,1fr)!important;
+  overflow:hidden;
+}
+.mkt .mt,.mkt .mt.wide{
+  border:0!important;border-right:1px solid var(--t-line)!important;
+  border-radius:0!important;background:transparent!important;
+  padding:15px 16px 13px!important;
+}
+.mkt .mt:last-child{border-right:0!important}
+.mkt .mt .mk{font-size:11px!important;color:var(--t-mut)!important}
+.mkt .mt .mv{font-size:23px!important;font-weight:700!important;letter-spacing:-.02em!important;margin:5px 0 3px!important}
+.mkt .mt .mc{font-size:11.5px!important}
+.mkt .mt .mnote{font-size:11px!important;color:var(--t-mut)!important}
+/* 四格宽度 */
+.bmp{display:grid!important;grid-template-columns:repeat(4,1fr)!important;overflow:hidden}
+.bmp .bm{
+  border:0!important;border-right:1px solid var(--t-line)!important;
+  border-radius:0!important;background:transparent!important;
+  padding:14px 16px 13px!important;
+}
+.bmp .bm:last-child{border-right:0!important}
+.bmp .bm .mk{font-size:11px!important;color:var(--t-mut)!important}
+.bmp .bm .mv{font-size:21px!important;font-weight:700!important;margin-top:3px!important}
+/* 两张图 */
+.main>.two{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;margin:0!important}
+.main>.two>.card{padding:15px 17px 13px!important}
+.main>.two h2{font-size:12px!important;font-weight:600!important}
+.main>.two .htot{font-size:12px!important;color:var(--t-mut)!important;font-weight:500}
+.main>.two .elegend,.main>.two .etick{font-size:10.5px!important;color:var(--t-mut)!important}
+/* 复盘分节 */
+.sects{display:flex!important;flex-direction:column!important;gap:12px!important;border:0!important;background:none!important;padding:0!important}
+.sects>.sect{padding:16px 17px!important}
+.sect .doc,.doc{padding:0!important;margin:0!important}
+.doc .p,.doc .li{margin:0!important;padding:0!important}
+.sect h3{font-size:12px!important;font-weight:600!important;margin:0 0 8px!important;color:var(--t-ink)!important}
+.sect .doc{font-size:12.5px!important;line-height:1.7!important;color:#333a44!important}
+/* 观察名单两栏 */
+.grid2{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
+.grid2>.sect{padding:16px 17px!important}
+/* 右栏 */
+.rail{display:flex!important;flex-direction:column!important;gap:12px!important;border:0!important;position:sticky!important;top:66px;align-self:start}
+.rail>.card{padding:14px 16px!important}
+.rail .mk,.rail .rl>span{font-size:11px!important;color:var(--t-mut)!important}
+.rail .rl b{font-size:13px!important}
+@media (max-width:900px){
+  .wb{grid-template-columns:1fr!important;padding:10px!important;gap:10px!important}
+  .rail{position:static!important;top:auto}
+  .mkt{grid-template-columns:repeat(2,1fr)!important}
+  .mkt .mt{ border-right:1px solid var(--t-line)!important;border-bottom:1px solid var(--t-line)!important}
+  .mkt .mt:nth-child(2n){border-right:0!important}
+  .mkt .mt:nth-last-child(-n+2){border-bottom:0!important}
+  .bmp{grid-template-columns:repeat(2,1fr)!important}
+  .bmp .bm{border-bottom:1px solid var(--t-line)!important}
+  .bmp .bm:nth-child(2n){border-right:0!important}
+  .bmp .bm:nth-last-child(-n+2){border-bottom:0!important}
+  .main>.two{grid-template-columns:1fr!important}
+  .grid2{grid-template-columns:1fr!important}
+  .main>.secttl{padding:2px 2px 0!important}
+  .mkt .mt,.bmp .bm{padding:12px 13px!important}
+  .mkt .mt .mv,.bmp .bm .mv{font-size:18px!important}
+  .topbar .chip.state{font-size:10.5px!important;padding:2px 7px!important}
+  .main{order:1}
+  .rail{order:2}
+  .main>.two>.card,.sects>.sect,.rail>.card{padding:14px!important}
+}

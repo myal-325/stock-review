@@ -1,0 +1,12 @@
+# 生成物 / 缓存
+dashboard/out/
+dashboard/data/index_daily.json
+dashboard/data/webdata.json
+__pycache__/
+*.pyc
+*.class
+.DS_Store
+Thumbs.db
+
+# GitHub Contents API 临时文件
+_put*.json
