@@ -1,0 +1,6 @@
+# 统一作者身份：早期用 myal@users.noreply.github.com / myal@local 提交，
+# 会被 GitHub 归到另一个同名账号 MyAL 名下，这里映射回主账号。
+my.al <70361064+myal-325@users.noreply.github.com> MyAL <myal@users.noreply.github.com>
+my.al <70361064+myal-325@users.noreply.github.com> <myal@users.noreply.github.com>
+my.al <70361064+myal-325@users.noreply.github.com> <myal@local>
+my.al <70361064+myal-325@users.noreply.github.com> myal <myal@local>
