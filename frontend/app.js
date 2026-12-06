@@ -196,6 +196,8 @@ createApp({
       try {
         data.value = await grab(['/api/data', 'data/webdata.json']);
         date.value = data.value.asof;
+        const deep = new URLSearchParams(location.search).get('date');
+        if (deep && (data.value.dates || []).includes(deep)) date.value = deep;
       } catch (e) {
         err.value = '数据加载失败：' + e.message;
       }
@@ -246,9 +248,17 @@ createApp({
     function calClickAway() { calOpen.value = false; }
 
     const cardText = computed(() => (data.value && data.value.cards && data.value.cards[date.value]) || '');
+    const daySnap = computed(() => {
+      const h = data.value && data.value.hist;
+      return (h && h.byDate && h.byDate[date.value]) || null;
+    });
+    const isHist = computed(() => !!(daySnap.value && date.value !== (data.value && data.value.asof)));
+    const histSnap = computed(() => (isHist.value ? daySnap.value : null));
 
     const tiles = computed(() => {
-      const t = (data.value && data.value.tiles) || [];
+      const t = (histSnap.value && histSnap.value.tiles && histSnap.value.tiles.length)
+        ? histSnap.value.tiles
+        : ((data.value && data.value.tiles) || []);
       const by = Object.fromEntries(t.map((x) => [x.code, x]));
       const one = (code, label) => {
         const x = by[code] || {};
@@ -261,7 +271,7 @@ createApp({
       ];
     });
 
-    const breadth = computed(() => (data.value && data.value.breadth) || {});
+    const breadth = computed(() => (histSnap.value && histSnap.value.breadth) || (data.value && data.value.breadth) || {});
     const verdict = computed(() => {
       const m = /判定[：:]\s*([^\n｜|（(]+)/.exec(cardText.value);
       const word = m ? m[1].trim() : '';
@@ -479,7 +489,7 @@ createApp({
       data, err, date, win, zoom, efreq, eview, efreqGap, tiles, breadth, charts, idxSeries, idxDates,
              gapSeries, gapDates, etfSeries, etfDates, etfTotal, etfLegend, etfMode, doc, docSects, obsSects, bodySects, railRows, verdict, fmtN, fmtPct, cls, long,
              sectors, sectorsData, temp, tempWord, tempColor, gaugeArc, gaugeTicks, gaugeNeedle, donut, navItems, navActive, goTo,
-             doPrint, doReload, exportBrief };
+             isHist, doPrint, doReload, exportBrief };
   },
   template: `
 <div v-if="err" class="boot">{{ err }}</div>
@@ -545,10 +555,11 @@ createApp({
 
       <section id="ov" class="ovhd">
         <div>
-          <h1>今日概览 · 市场全景看板</h1>
-          <p>收盘后自动汇总：市场温度、涨跌分布、涨跌停结构、板块强弱与成交，一屏看全。</p>
+          <h1>{{ isHist ? date + ' · 历史快照' : '今日概览 · 市场全景看板' }}</h1>
+          <p v-if="!isHist">收盘后自动汇总：市场温度、涨跌分布、涨跌停结构、板块强弱与成交，一屏看全。</p>
+          <p v-else>该日大盘概览取自当日日卡快照（日卡口径）；图表与板块仍为 {{ data.asof }} 口径。</p>
         </div>
-        <span class="ovbadge">真实收盘数据</span>
+        <span class="ovbadge" :class="{ hist: isHist }">{{ isHist ? '历史快照 · 日卡口径' : '真实收盘数据' }}</span>
       </section>
 
       <div class="mkt">
@@ -600,9 +611,9 @@ createApp({
             <div class="dnum"><b>{{ breadth.up == null ? '—' : breadth.up }}</b><span>上涨家数</span></div>
           </div>
           <div class="dleg">
-            <span><i class="k up"></i>上涨 {{ breadth.up }} 家 · {{ fmtN(donut.upPct,1) }}%</span>
-            <span><i class="k down"></i>下跌 {{ breadth.down }} 家 · {{ fmtN(donut.dnPct,1) }}%</span>
-            <span><i class="k flat"></i>平盘 {{ breadth.flat }} 家 · {{ fmtN(donut.flPct,1) }}%</span>
+            <span><i class="k up"></i>上涨 {{ breadth.up ?? '—' }} 家 · {{ fmtN(donut.upPct,1) }}%</span>
+            <span><i class="k down"></i>下跌 {{ breadth.down ?? '—' }} 家 · {{ fmtN(donut.dnPct,1) }}%</span>
+            <span><i class="k flat"></i>平盘 {{ breadth.flat ?? '—' }} 家 · {{ fmtN(donut.flPct,1) }}%</span>
           </div>
         </section>
         <section class="card ovcard">
