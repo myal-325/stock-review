@@ -56,6 +56,7 @@ body{font-family:var(--font-mono, ui-monospace, "JetBrains Mono", monospace);}
 .ovhd h1{margin:0;font-size:15px;letter-spacing:-.01em;color:#111827;font-family:var(--font-title, inherit);}
 .ovhd p{margin:5px 0 0;font-size:12px;color:#6b7487;line-height:1.6;}
 .ovbadge{font-size:11px;color:#3a6b4a;background:#eaf5ee;border:1px solid #cfe6d8;border-radius:999px;padding:4px 10px;white-space:nowrap;}
+.ovbadge.hist{color:#8a5a00;background:#fdf3d6;border-color:#f0dfae;}
 
 /* ---------- 指数磁贴 ---------- */
 .content .mkt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:0 20px 10px;background:transparent;border:0;}
