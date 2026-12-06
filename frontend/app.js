@@ -174,6 +174,8 @@ createApp({
     const data = ref(null);
     const err = ref('');
     const date = ref('');
+    const calOpen = ref(false);
+    const calYM = ref('');
     const win = reactive({ idx: 5, gap: 5, etf: 5 });
     const efreq = ref('daily');
     const eview = ref('group');  // 只保留分组视图（单只数据源不可靠）
@@ -201,6 +203,48 @@ createApp({
     });
 
     const charts = computed(() => (data.value && data.value.charts) || {});
+    const dateList = computed(() => (data.value && data.value.dates) || []);
+    const calMonth = computed(() => {
+      const base = calYM.value || (date.value || '').slice(0, 7) || (dateList.value[0] || '').slice(0, 7);
+      return base;
+    });
+    const calCells = computed(() => {
+      const has = new Set(dateList.value);
+      const ym = calMonth.value;
+      if (!/^\d{4}-\d{2}$/.test(ym)) return [];
+      const [y, m] = ym.split('-').map(Number);
+      const first = new Date(y, m - 1, 1);
+      const lead = (first.getDay() + 6) % 7;          // 周一为一周首日
+      const days = new Date(y, m, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < lead; i++) cells.push({ key: 'b' + i, blank: true });
+      for (let d = 1; d <= days; d++) {
+        const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        cells.push({ key: iso, day: d, iso, has: has.has(iso), sel: iso === date.value, today: false });
+      }
+      return cells;
+    });
+    const calTitle = computed(() => {
+      const ym = calMonth.value; if (!ym) return '';
+      const [y, m] = ym.split('-');
+      return `${y} 年 ${Number(m)} 月`;
+    });
+    function calShift(n) {
+      const [y, m] = calMonth.value.split('-').map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      calYM.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function calToggle() {
+      if (!calOpen.value) calYM.value = (date.value || '').slice(0, 7);
+      calOpen.value = !calOpen.value;
+    }
+    function calPick(c) {
+      if (!c || c.blank || !c.has) return;
+      date.value = c.iso;
+      calOpen.value = false;
+    }
+    function calClickAway() { calOpen.value = false; }
+
     const cardText = computed(() => (data.value && data.value.cards && data.value.cards[date.value]) || '');
 
     const tiles = computed(() => {
@@ -431,7 +475,8 @@ createApp({
     };
     onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }));
 
-    return { data, err, date, win, zoom, efreq, eview, efreqGap, tiles, breadth, charts, idxSeries, idxDates,
+    return { date, dateList, calOpen, calMonth, calTitle, calCells, calShift, calToggle, calPick, calClickAway,
+      data, err, date, win, zoom, efreq, eview, efreqGap, tiles, breadth, charts, idxSeries, idxDates,
              gapSeries, gapDates, etfSeries, etfDates, etfTotal, etfLegend, etfMode, doc, docSects, obsSects, bodySects, railRows, verdict, fmtN, fmtPct, cls, long,
              sectors, sectorsData, temp, tempWord, tempColor, gaugeArc, gaugeTicks, gaugeNeedle, donut, navItems, navActive, goTo,
              doPrint, doReload, exportBrief };
@@ -458,9 +503,30 @@ createApp({
     <div class="content">
       <header class="tb">
         <div class="tbl">
-          <div class="tbdate">交易日 <b>{{ data.asof }}</b>
-            <select class="tbsel" v-model="date"><option v-for="d in data.dates" :key="d" :value="d">{{ d }}</option></select>
+          <div class="tbdate">交易日<span class="tbsep">·</span>
+            <div class="calwrap">
+              <button class="calbtn" :class="{on:calOpen}" @click.stop="calToggle()">
+                <span class="calico" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="#7b8494" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg></span>{{ date }}<span class="calcaret">▾</span>
+              </button>
+              <div class="calpop" v-if="calOpen" @click.stop>
+                <div class="calhd">
+                  <button class="calnav" @click="calShift(-1)">‹</button>
+                  <b>{{ calTitle }}</b>
+                  <button class="calnav" @click="calShift(1)">›</button>
+                </div>
+                <div class="calwk"><span v-for="w in ['一','二','三','四','五','六','日']" :key="w">{{ w }}</span></div>
+                <div class="calgrid">
+                  <button v-for="c in calCells" :key="c.key" class="cald"
+                          :class="{ blank: c.blank, has: c.has, sel: c.sel }"
+                          :disabled="!!c.blank || !c.has" @click="calPick(c)">
+                    <template v-if="!c.blank">{{ c.day }}</template>
+                  </button>
+                </div>
+                <div class="calfoot">有数据的交易日共 {{ dateList.length }} 天</div>
+              </div>
+            </div>
           </div>
+          <div class="calmask" v-if="calOpen" @click="calClickAway"></div>
           <span class="tbtag">市场温度 {{ temp }} · {{ tempWord }}</span>
           <span class="tbsrc">收盘数据 · 复盘用 · 非投资建议</span>
         </div>
