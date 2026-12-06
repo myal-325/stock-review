@@ -614,7 +614,6 @@ createApp({
           </section>
         </div>
       </div>
-    </div>
 
       <div class="secttl" id="note"><h2>口径与说明</h2><span class="cnote">数据与边界</span></div>
       <section class="card note">
