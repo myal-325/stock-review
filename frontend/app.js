@@ -357,7 +357,7 @@ createApp({
     const gaugeNeedle = computed(() => {
       const t = Math.max(0, Math.min(100, temp.value == null ? 0 : temp.value));
       const a = (180 - t * 1.8) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
-      return { x1: 90, y1: 96, x2: 90 + c * 50, y2: 96 - sn * 50 };
+      return { x1: 90, y1: 96, x2: 90 + c * 34, y2: 96 - sn * 34 };
     });
     const donut = computed(() => {
       const b = breadth.value;
