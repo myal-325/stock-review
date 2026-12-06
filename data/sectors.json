@@ -1,0 +1,118 @@
+{
+ "fetched_at": "2026-12-06 14:08:20",
+ "close_date": "2026-12-04",
+ "src": "新浪行业 · 49 个一级行业",
+ "n": 49,
+ "top": [
+  {
+   "code": "new_kfq",
+   "name": "开发区",
+   "n": 10,
+   "chg": 4.84,
+   "amount_yi": 60.4,
+   "leader": "sh600895",
+   "leader_chg": 10.014
+  },
+  {
+   "code": "new_ljhy",
+   "name": "酿酒行业",
+   "n": 33,
+   "chg": 2.0,
+   "amount_yi": 214.3,
+   "leader": "sz000995",
+   "leader_chg": 5.545
+  },
+  {
+   "code": "new_tchy",
+   "name": "陶瓷行业",
+   "n": 8,
+   "chg": 0.19,
+   "amount_yi": 15.7,
+   "leader": "sz300234",
+   "leader_chg": 2.929
+  },
+  {
+   "code": "new_jdhy",
+   "name": "家电行业",
+   "n": 37,
+   "chg": -0.06,
+   "amount_yi": 260.9,
+   "leader": "sz000521",
+   "leader_chg": 10.088
+  },
+  {
+   "code": "new_glql",
+   "name": "公路桥梁",
+   "n": 20,
+   "chg": -0.16,
+   "amount_yi": 20.5,
+   "leader": "sh600350",
+   "leader_chg": 1.979
+  },
+  {
+   "code": "new_cbzz",
+   "name": "船舶制造",
+   "n": 8,
+   "chg": -0.52,
+   "amount_yi": 36.0,
+   "leader": "sz300123",
+   "leader_chg": 1.63
+  }
+ ],
+ "bottom": [
+  {
+   "code": "new_blhy",
+   "name": "玻璃行业",
+   "n": 19,
+   "chg": -5.74,
+   "amount_yi": 95.9,
+   "leader": "sh600529",
+   "leader_chg": -1.976
+  },
+  {
+   "code": "new_hghy",
+   "name": "化工行业",
+   "n": 150,
+   "chg": -5.59,
+   "amount_yi": 601.5,
+   "leader": "sz002226",
+   "leader_chg": 10.029
+  },
+  {
+   "code": "new_stock",
+   "name": "次新股",
+   "n": 155,
+   "chg": -5.33,
+   "amount_yi": 668.3,
+   "leader": "sh688845",
+   "leader_chg": 3.861
+  },
+  {
+   "code": "new_ysjs",
+   "name": "有色金属",
+   "n": 72,
+   "chg": -5.23,
+   "amount_yi": 484.5,
+   "leader": "sz002578",
+   "leader_chg": 2.481
+  },
+  {
+   "code": "new_fzjx",
+   "name": "纺织机械",
+   "n": 8,
+   "chg": -5.02,
+   "amount_yi": 9.6,
+   "leader": "sh600302",
+   "leader_chg": -1.536
+  },
+  {
+   "code": "new_hqhy",
+   "name": "化纤行业",
+   "n": 26,
+   "chg": -4.91,
+   "amount_yi": 73.6,
+   "leader": "sz002064",
+   "leader_chg": -0.439
+  }
+ ]
+}
