@@ -18,12 +18,14 @@
 | `core/backend/src/DashServer.java` | `/opt/wx/webapp/server/src/DashServer.java` | Java 21 HTTP 服务：静态文件 + `/api/data`、`/api/content`、登录/上传等 |
 | `core/scripts/*.py` | `/opt/wx/tools/` 与 `/opt/wx/*.py` | 复盘数据管道脚本（见 `core/README.md` 映射） |
 | `core/data/*` | `/opt/wx/out/` 与 `/opt/wx/data/` | 当前数据快照（`charts.json`、`etf_*`、`gap_hist.json`、`webdata.json` 等） |
+| `research/*` | `/opt/wx/*.py`、`tools/`、`src/`、`vendor/`、`deploy/` 与本地工作目录 | 研究/数据/推送/实验脚本源码备份（详见 `research/README.md`） |
 
 ## 目录
 
 ```
 README.md
 web/dashboard/            复盘站点 + 个人首页 + 音乐播放器 + 管理后台（纯静态，无构建）
+research/                 服务器 /opt/wx 研究/数据/推送脚本 + 本地未部署脚本备份
 core/
 ├── README.md             内核说明与文件映射
 ├── backend/src/          DashServer.java
@@ -39,10 +41,11 @@ core/
 - `assets/music/**`：版权音频（mp3/封面/lrc）仅服务器保留，已在 `.gitignore` 排除；播放器代码与 `music.json` 元数据在库，克隆后音乐页需服务器音频才能播放。
 - 服务器 `*.bak*` 备份、`uploads/` 用户上传、`admin.pin` / `admin.salt`、`/etc/wx.env`、`cf_*` 密钥。
 - 运行时数据：`data/snap/`、`data/hist_recent/`、`data/ths/`、`out/daily_*.txt`、`webdata` 历史缓存等；`core/data/` 只保留当前快照。
-- 服务器上的研究/实验脚本（`daily.py`、`weekly.py`、`paper.py`、`picks.py`、`im_push.py`、`tools/` 中转写/龙虎榜/同花顺等）不在本次快照内；它们继续留在 `/opt/wx`。
+- 服务器研究/实验脚本已备份在 `research/`（源码，不含数据/密钥/Cookie/可执行文件）；其中 `research/local/` 收录本地比服务器更新的 3 个脚本与 18 个仅本地有的脚本，详见 `research/README.md`。
 
 ## 变更记录
 
+- **2026-12-31**：整站同步；同日补充 `research/` 研究脚本备份（服务器 129 个文件 + 本地 21 个文件）。
 - **2026-12-31**：整站同步。`web/dashboard/` 更新为 12-30 线上版（首页/音乐/管理后台/复盘新界面与情绪周期日历选择器），`core/` 更新后端、脚本与数据；移除旧 `web/legacy-site/`、根 `frontend/`、`scripts/`、`data/` 与 20261206 版旧看板文件（历史可在 git 记录中回看）。
 - 2026-12-06 及更早：初始拆分与历史快照版看板。
 

@@ -1,0 +1,7 @@
+requests
+pandas
+numpy
+matplotlib
+duckdb
+beautifulsoup4
+lxml

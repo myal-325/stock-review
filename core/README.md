@@ -35,7 +35,7 @@ bash /opt/wx/tools/run_pipeline.sh      # 每交易日 15:30：抓快照 → 指
 
 `run_pipeline.sh` 当前顺序：`fetch_snap.py` → `tools/append_hist.py` → `tools/build_charts.py` → `daily.py` → `tools/build_webdata.py --dest out/webdata.json` → `tools/build_webhist.py` → `tools/build_themes.py` → `tools/build_sectors.py --out webapp/web/data/sectors.json`。
 
-`daily.py`、`weekly.py`、`engine_run.py`、`judge_log.py`、`picks.py`、`paper.py`、`im_push.py` 等日卡/策略/推送脚本未纳入本快照（继续在服务器 `/opt/wx` 运行）；`scripts/` 下文件保留服务器原路径风格（`ROOT = 父目录`），不在仓库根直接运行。
+`scripts/` 只放复盘数据构建相关脚本（保留服务器原路径风格，`ROOT = 父目录`，不在仓库根直接运行）；`daily.py`、`weekly.py`、`engine_run.py`、`judge_log.py`、`picks.py`、`paper.py`、`im_push.py` 等全部日卡/策略/推送/研究脚本已备份到仓库根目录 `research/`（见 `research/README.md`）。
 
 ## 服务与安全
 

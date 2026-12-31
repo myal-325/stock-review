@@ -1,0 +1,18 @@
+[Unit]
+Description=wx dashboard (dsh-yal review board)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/wx
+EnvironmentFile=-/etc/wx.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/wx/.venv/bin/python tools/web_dash.py --host 0.0.0.0 --port 8899
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/wx/dash.log
+StandardError=append:/var/log/wx/dash.log
+
+[Install]
+WantedBy=multi-user.target

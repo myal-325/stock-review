@@ -1,0 +1,13 @@
+# /etc/cron.d/wx —— 每交易日日卡、盘后龙虎榜、周卡（时间均为北京时间）
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+
+# 15:30 抓快照 → 出日卡（日卡内部会自己推微信）
+30 15 * * 1-5 root set -a; . /etc/wx.env; set +a; cd /opt/wx && TZ=Asia/Shanghai .venv/bin/python fetch_snap.py >> /var/log/wx/fetch.log 2>&1 && TZ=Asia/Shanghai .venv/bin/python tools/append_hist.py >> /var/log/wx/fetch.log 2>&1 && TZ=Asia/Shanghai .venv/bin/python tools/build_charts.py >> /var/log/wx/daily.log 2>&1; TZ=Asia/Shanghai .venv/bin/python daily.py >> /var/log/wx/daily.log 2>&1
+
+# 18:00 冰山 / 九阳 / 紫阳东路 龙虎榜跟踪（自带 --push）
+0 18 * * 1-5 root set -a; . /etc/wx.env; set +a; cd /opt/wx && TZ=Asia/Shanghai .venv/bin/python tools/lhb_track.py --push >> /var/log/wx/lhb.log 2>&1
+
+# 周日 12:00 周卡
+0 12 * * 0 root set -a; . /etc/wx.env; set +a; cd /opt/wx && TZ=Asia/Shanghai .venv/bin/python weekly.py >> /var/log/wx/weekly.log 2>&1
