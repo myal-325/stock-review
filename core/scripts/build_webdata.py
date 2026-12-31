@@ -42,7 +42,10 @@ def latest_snap_date() -> str:
     return days[-1]
 
 
-EM_SECID = {"bj899050": "0.899050"}   # 腾讯对北证50 返回 501，用东财补
+EM_SECID = {  # 腾讯偶发 501，全部用东财兜底（沪 1.xxxxxx / 深 0.xxxxxx / 北证 0.899050）
+    "sh000001": "1.000001", "sz399001": "0.399001", "sz399006": "0.399006",
+    "sh000688": "1.000688", "sh000300": "1.000300", "bj899050": "0.899050",
+}
 
 
 def fetch_em_kline(code: str, days: int = 300):
@@ -55,7 +58,11 @@ def fetch_em_kline(code: str, days: int = 300):
            + f"&lmt={days}")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0",
                                               "Referer": "https://quote.eastmoney.com/"})
-    d = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+    try:
+        d = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+    except Exception as exc:
+        print(f"[warn] 东财兜底失败 {code}: {exc}")
+        return []
     rows = ((d.get("data") or {}).get("klines") or [])
     out = []
     for r in rows:
@@ -65,35 +72,73 @@ def fetch_em_kline(code: str, days: int = 300):
     return out
 
 
-def fetch_index_daily(days: int = 300) -> dict:
-    """指数日线：腾讯为主，北证50 走东财；缓存到 out/index_daily.json。"""
+def fetch_sina_kline(code: str, days: int = 300):
+    """新浪日线兜底：[date,open,close,high,low,volume]。北证50 唯一可用源。"""
+    url = ("https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/"
+           f"CN_MarketData.getKLineData?symbol={code}&scale=240&ma=no&datalen={days}")
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Referer": "https://finance.sina.com.cn/",
+    })
+    try:
+        raw = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+    except Exception as exc:
+        print(f"[warn] 新浪兜底失败 {code}: {exc}")
+        return []
+    out = []
+    for r in raw or []:
+        try:
+            out.append([r["day"], float(r["open"]), float(r["close"]),
+                        float(r["high"]), float(r["low"]), float(r["volume"])])
+        except Exception:
+            continue
+    return out
+
+
+def fetch_index_daily(days: int = 300, upto: str = "") -> dict:
+    """腾讯日线，缓存到 out/index_daily.json；只补缺失/未更新到 upto 的标的。"""
     cache_path = os.path.join(OUT, "index_daily.json")
     cache = {}
     if os.path.exists(cache_path):
         cache = json.load(open(cache_path, encoding="utf-8"))
     changed = False
     for code, name in IDX:
-        if code in cache and len(cache[code]["rows"]) >= min(days, 20) and code not in EM_SECID:
+        rows = (cache.get(code) or {}).get("rows") or []
+        fresh = bool(upto) and len(rows) >= 60 and rows[-1][0] >= upto
+        if code in cache and len(rows) >= days and (not upto or fresh):
             continue
-        rows = []
-        if code in EM_SECID:
+        url = ("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?"
+               f"param={code},day,,,{days},qfq")
+        try:
+            _req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                              "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                "Referer": "https://gu.qq.com/",
+            })
+            raw = json.load(urllib.request.urlopen(_req, timeout=20))
+            node = raw["data"][code]
+            rows = node.get("qfqday") or node.get("day") or []
+        except Exception as exc:  # 网络抖动就沿用旧缓存
             try:
                 rows = fetch_em_kline(code, days)
-            except Exception as e:  # noqa: BLE001
-                print(f"[warn] {name} 东财失败：{e}")
-        if len(rows) < 5:
-            url = ("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?"
-                   f"param={code},day,,,{days},qfq")
-            try:
-                raw = json.load(urllib.request.urlopen(url, timeout=20))
-                node = raw["data"][code]
-                rows = node.get("qfqday") or node.get("day") or []
-            except Exception as exc:  # noqa: BLE001
-                print(f"[warn] {name} 腾讯失败：{exc}")
-        if len(rows) < 5:                          # 都不行就沿用旧缓存
-            old = (cache.get(code) or {}).get("rows") or []
-            if old:
-                rows = old
+            except Exception:
+                rows = []
+            if not rows:
+                rows = fetch_sina_kline(code, days)
+                if rows:
+                    print(f"[info] {name} 用新浪补 {len(rows)} 根")
+            if not rows:
+                print(f"[warn] {name} 拉取失败：{exc}")
+                continue
+            print(f"[info] {name} 用东财补 {len(rows)} 根")
+        else:
+            if len(rows) < 60:
+                got = len(rows)
+                alt = fetch_em_kline(code, days) or fetch_sina_kline(code, days)
+                if alt:
+                    rows = alt
+                    print(f"[info] {name} 腾讯仅 {got} 根，改用兜底源 {len(alt)} 根")
         cache[code] = {"name": name, "rows": rows}
         changed = True
         print(f"[idx] {name} {len(rows)} 根，最后 {rows[-1][0] if rows else '-'}")
@@ -168,6 +213,74 @@ def cards() -> dict:
     return out
 
 
+def _pool_industry() -> dict:
+    """代码 → 行业全称（带门类代码，如 C26化学原料和化学制品制造业），来自 _pool.json。"""
+    idx = {}
+    try:
+        pool = json.load(open(os.path.join(ROOT, "_pool.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return idx
+    for p in pool:
+        code = str(p.get("code") or "")
+        ind = (p.get("industry") or "").strip()
+        if not code or not ind:
+            continue
+        idx[code] = ind
+        if "." in code:
+            num, mkt = code.rsplit(".", 1)
+            m = mkt.lower()
+            if m in ("sh", "sz", "bj"):
+                idx[f"{m}{num}"] = ind
+                idx[f"{num}.{mkt.upper()}"] = ind
+    return idx
+
+
+def sector_stocks(dates, cards) -> dict:
+    """当日主线行业的涨停股名单：{date: {行业代码: [{code, name}]}}。
+
+    行业取 _pool.json（与复盘原文「主线」口径一致）；涨停按交易所限价判定（exact.classify，
+    收盘价封住涨停价）。只保留复盘原文主线列出的行业，个股按 6 位代码升序。
+    """
+    sys.path.insert(0, ROOT)
+    import exact
+    pool = _pool_industry()
+    out = {}
+    for d in dates:
+        m = re.search(r"主线\s*([^\n]+)", cards.get(d) or "")
+        if not m:
+            continue
+        codes = []
+        for label, _n in re.findall(r"([^()]+?)\((\d+)\s*只\)", m.group(1)):
+            cm = re.match(r"^[、,，\s]*([A-Z]\d{2})", label)
+            if cm:
+                codes.append(cm.group(1))
+        codes = list(dict.fromkeys(codes))[:3]
+        if not codes:
+            continue
+        try:
+            snap = json.load(open(os.path.join(SNAP, f"{d}.json"), encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        groups = {}
+        for key, b in (snap.get("rows") or {}).items():
+            if b.get("open") is None or not b.get("preclose"):
+                continue
+            name = b.get("name") or ""
+            ok, _, _ = exact.classify(key, name, b["close"], b["high"], b["preclose"], b)
+            if not ok:
+                continue
+            ind = pool.get(key) or pool.get(key.replace(".", "")) or ""
+            cm = re.match(r"^([A-Z]\d{2})", ind)
+            if not cm or cm.group(1) not in codes:
+                continue
+            num = key.rsplit(".", 1)[-1]
+            groups.setdefault(cm.group(1), []).append({"code": num, "name": name})
+        for k in groups:
+            groups[k].sort(key=lambda x: x["code"])
+        out[d] = {c: groups.get(c, []) for c in codes}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=None)
@@ -177,7 +290,7 @@ def main() -> None:
     date = args.date or latest_snap_date()
     t0 = time.time()
     charts = json.load(open(os.path.join(OUT, "charts.json"), encoding="utf-8"))
-    idx_cache = fetch_index_daily()
+    idx_cache = fetch_index_daily(upto=date)
     data = {
         "asof": date,
         "built": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -191,6 +304,7 @@ def main() -> None:
     data["dates"] = sorted(data["cards"].keys(), reverse=True)[:30]
     if date not in data["dates"]:
         data["dates"].insert(0, date)
+    data["sectorStocks"] = sector_stocks(data["dates"], data["cards"])
     dest = ap.parse_args().dest or os.path.join(OUT, "webdata.json")
     json.dump(data, open(dest, "w", encoding="utf-8"), ensure_ascii=False)
     size = os.path.getsize(dest)

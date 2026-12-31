@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#8fb0c9">
+<title>yal · 首页</title>
+<link rel="icon" href="/icons/favicon/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/icons/apple/apple-touch-icon.png">
+<link rel="preload" href="/assets/home/bg.webp" as="image" type="image/webp" fetchpriority="high">
+<link rel="preload" href="/fonts/zpix-hero.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/music.css?v=20261229i">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+
+    <button class="who" type="button" data-go="about" aria-label="关于">
+      <span class="avatar"></span>
+      <span class="brandmk" aria-hidden="true">.myal</span>
+    </button>
+
+    <nav class="nav">
+      <button class="iconbtn" type="button" data-go="home" aria-label="首页">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3.3 3.6 10v10.2h6V14h4.8v6.2h6V10z" fill="currentColor"/>
+        </svg>
+        <span class="tt">首页</span>
+      </button>
+      <button class="iconbtn" type="button" data-go="article" aria-label="文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 3.6h11.2L20 7.4v13H5zM7.6 9.4h8.2M7.6 12.8h8.2M7.6 16.2h5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="tt">文章</span>
+      </button>
+      <button class="iconbtn" type="button" data-go="projects" aria-label="项目">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 4h6.6v6.6H4zM13.4 4H20v6.6h-6.6zM4 13.4h6.6V20H4zM13.4 13.4H20V20h-6.6z" fill="currentColor"/>
+        </svg>
+        <span class="tt">项目</span>
+      </button>
+      <button class="iconbtn" type="button" data-go="gallery" aria-label="图片">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4.6" width="18" height="14.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/>
+          <circle cx="8.4" cy="9.6" r="1.5" fill="currentColor"/>
+          <path d="M20.6 15.4 15.9 10l-4.2 5.1-2.4-2.7-5.3 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="tt">图片</span>
+      </button>
+      <button class="iconbtn" type="button" data-go="player" aria-label="播放器">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.9" fill="none" stroke="currentColor" stroke-width="1.9"/>
+          <path d="M10.1 8.4 15.9 12l-5.8 3.6z" fill="currentColor"/>
+        </svg>
+        <span class="tt">播放器</span>
+      </button>
+      <button class="iconbtn" type="button" data-go="settings" aria-label="设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65A.49.49 0 0 0 10 22h4a.49.49 0 0 0 .49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1a.5.5 0 0 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z" fill="currentColor"/>
+        </svg>
+        <span class="tt">设置</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="views" id="views">
+
+    <section class="view is-active" data-view="home">
+      <p class="hero"><span class="tw" id="tw"></span><i class="caret" aria-hidden="true"></i></p>
+    </section>
+
+    <section class="view" data-view="about">
+      <h2 class="vt">头像</h2>
+      <div class="about">
+        <span class="avatar-lg"></span>
+        <span class="about-t">.myal</span>
+        <span class="about-v">暂无内容</span>
+      </div>
+    </section>
+
+    <section class="view" data-view="article">
+      <div class="empty">
+        <span class="empty-card"><b>网站建设中...</b></span>
+      </div>
+    </section>
+
+    <section class="view" data-view="projects">
+      <h2 class="vt">项目</h2>
+      <div class="cards">
+        <a class="card" href="https://github.com/myal-325/pic-go" target="_blank" rel="noopener">
+          <span class="card-k">图床</span>
+          <b class="card-t">PicGo 图床</b>
+          <span class="card-d">图片托管在自己的 GitHub 仓库，直链公开</span>
+          <span class="card-fn">网页：上传、浏览、删除</span>
+          <span class="card-go">打开<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+        <a class="card" href="/dashboard.html">
+          <span class="card-k">数据</span>
+          <b class="card-t">复盘看板</b>
+          <span class="card-d">A股情绪周期：宽度、封板、护盘裂口与连板梯队</span>
+          <span class="card-go">打开<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="view" data-view="gallery">
+      <div class="gwrap">
+        <div class="gbar">
+          <span>图床 · pic-go</span>
+          <a href="https://myal-325.github.io/pic-go/" target="_blank" rel="noopener">新窗口打开 ↗</a>
+        </div>
+        <iframe class="gframe" id="gframe" data-src="https://myal-325.github.io/pic-go/?v=6"
+                title="pic-go 图床" loading="lazy" referrerpolicy="no-referrer"></iframe>
+      </div>
+    </section>
+    <div class="gv" id="gv" hidden>
+      <div class="gv-inner">
+        <img id="gvImg" alt="">
+        <div class="gv-cap" id="gvCap"></div>
+      </div>
+      <button class="gv-close" id="gvClose" title="关闭（Esc）">✕</button>
+    </div>
+
+    <section class="view" data-view="player">
+      <div class="pl" id="pl" data-style="viz">
+        <div class="pl-bg" id="plBg"></div>
+        <div class="pl-notice" id="plNotice" role="dialog" aria-modal="true" aria-labelledby="plNoticeT" hidden>
+          <div class="pl-notice-card">
+            <p class="pl-notice-k">关于音乐播放</p>
+            <h3 id="plNoticeT">先说一句实话</h3>
+            <p class="pl-notice-b">本人财力有限，网站带宽不足，音乐播放可能延迟。<br>点了播放后请等几秒，别急着以为没声音。</p>
+            <button class="pl-notice-btn" id="plNoticeOk" type="button">知道了，继续</button>
+          </div>
+        </div>
+
+        <div class="pl-wrap">
+          <div class="pl-corner" id="plCorner">
+            <span class="pl-exit" id="plExit">按 Esc 或 I 退出沉浸</span>
+            <div class="pl-seg" id="plStyle" role="group" aria-label="播放器风格">
+              <button data-style="viz" class="is-on">可视化</button>
+              <button data-style="amll">卡片</button>
+            </div>
+            <button class="pl-imm" id="plImm" title="沉浸模式（Esc 退出）">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5"/></svg>
+              <span>沉浸</span>
+            </button>
+          </div>
+
+          <!-- ============ 可视化：音频分析纸（参照用户给的参考图） ============ -->
+          <div class="vz" id="vz">
+            <div class="vz-l">
+              <div class="vz-dial">
+                <svg class="vz-rings" viewBox="0 0 420 420" aria-hidden="true">
+                  <circle cx="210" cy="210" r="200" class="rg1"></circle>
+                  <circle cx="210" cy="210" r="184" class="rg2"></circle>
+                  <circle cx="210" cy="210" r="168" class="rg2"></circle>
+                  <circle cx="210" cy="210" r="152" class="rg1"></circle>
+                  <circle cx="210" cy="210" r="138" class="rg2"></circle>
+                  <circle cx="210" cy="210" r="120" class="rg2"></circle>
+                  <circle cx="210" cy="210" r="108" class="rg1"></circle>
+                  <circle cx="210" cy="210" r="96" class="rg3"></circle>
+                </svg>
+                <span class="vz-dir n">N</span><span class="vz-dir w">W</span>
+                <span class="vz-dir e">E</span><span class="vz-dir s">S</span>
+                <span class="vz-deg d270">270</span><span class="vz-deg d90">90</span>
+                <div class="vz-cv"><div class="vz-cv-img" id="plCover"></div></div>
+                <div class="vz-album" id="vzAlbum">黑色磁带</div>
+                <div class="vz-no">#<b id="vzNo">04</b></div>
+              </div>
+              <div class="vz-ctrl">
+                <button class="vz-btn" id="vPrev" aria-label="上一首">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18.5 5v14L8.6 12zM6.5 5h1.8v14H6.5z"/></svg>
+                </button>
+                <button class="vz-btn vz-play" id="vPlay" aria-label="播放">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg>
+                </button>
+                <button class="vz-btn" id="vNext" aria-label="下一首">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M5.5 5v14l9.9-7zM15.7 5h1.8v14h-1.8z"/></svg>
+                </button>
+              </div>
+              <label class="vz-pal" title="背景颜色">
+                <span class="vz-pal-dot" aria-hidden="true"></span>
+                <span class="vz-pal-txt">背景色</span>
+                <input type="color" id="vzColor" value="#f5efdf">
+              </label>
+            </div>
+
+            <div class="vz-r">
+              <div class="vz-from"><i></i>From: <b id="vzFrom">—</b><span class="vz-rule"></span></div>
+              <h1 class="vz-title" id="vTitle">暂无音乐</h1>
+              <div class="vz-by">By <b id="vArtist">—</b></div>
+
+              <div class="vz-stats">
+                <div class="vz-st"><span>Quality</span><b id="vzQuality">—</b></div>
+                <div class="vz-st vz-st-bpm"><span>BPM</span><b id="vzBpm">—</b>
+                  <i class="vz-bpmbar"><em id="vzBpmFill"></em></i></div>
+                <div class="vz-st"><span>Genre</span><b id="vzGenre">—</b></div>
+                <div class="vz-st vz-st-r"><span>Duration</span><b id="vzDurBig">0:00</b></div>
+              </div>
+
+              <div class="vz-specwrap">
+                <canvas id="vzSpec"></canvas>
+              </div>
+
+              <div class="vz-wavewrap">
+                <canvas id="vzWave"></canvas>
+                <i class="vz-head" id="vzHead"></i>
+                <div class="vz-times"><span id="vCur">0:00</span><span id="vzMid">—</span><span id="vDur">0:00</span></div>
+              </div>
+
+              <div class="vz-tech" id="vzTech"></div>
+              <div class="vz-lyric" id="vzLyric"><span class="vz-ly"></span><small class="vz-lytr"></small></div>
+            </div>
+
+                      </div>
+
+          <!-- ============ 卡片：Apple Music 风（左封面+信息，右歌词） ============ -->
+          <div class="pl-hero pl-amll">
+            <div class="pl-amll-left">
+              <div class="pl-cvbox"><div class="pl-amll-cv" id="plCardCv"></div></div>
+              <div class="pl-amll-bottom">
+<div class="pl-amll-meta">
+                <div class="pl-amll-row">
+                  <div class="pl-amll-title" id="plTitle">暂无音乐</div>
+                  <button class="pl-amll-more" aria-label="更多">⋯</button>
+                </div>
+                <div class="pl-amll-artist" id="plArtist">把你的歌放进 music.json</div>
+                <div class="pl-hmeta" id="plMeta">—</div>
+              </div>
+              <div class="pl-bar" id="plBar" aria-hidden="true"><div class="pl-fill" id="plFill"></div></div>
+              <div class="pl-time"><span id="plCur">0:00</span><span class="pl-remain" id="plDur">-0:00</span></div>
+              <div class="pl-ctrl">
+                <button class="pl-btn pl-shuf" aria-label="随机" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h4l8 10h4"/><path d="M4 17h4l2-2.4"/><path d="M14 9.4 16 7h4"/><path d="M21 7l-3-3M21 7l-3 3M21 17l-3-3M21 17l-3 3"/></svg></button>
+                <button class="pl-btn" id="plPrev" aria-label="上一首"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5v14L8 12z"/><path d="M5 5v14"/></svg></button>
+                <button class="pl-btn pl-main" id="plPlay" aria-label="播放"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg></button>
+                <button class="pl-btn" id="plNext" aria-label="下一首"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l11-7z"/><path d="M19 5v14"/></svg></button>
+                <button class="pl-btn pl-rep" aria-label="循环" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V8a3 3 0 0 1 3-3h10l-2.5-2.5M20 15v1a3 3 0 0 1-3 3H7l2.5 2.5"/></svg></button>
+              </div>
+              <div class="pl-vol"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 10v4h3l4 3V7L7 10z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/></svg><div class="pl-vol-track" id="plVol"><div class="pl-vol-fill" id="plVolFill"></div></div></div>
+            </div>
+            </div>
+          <div class="pl-lyric" id="plLyric"><div class="pl-lyric-inner" id="plLyricInner">暂无歌词</div></div>
+          </div>
+
+          <ul class="pl-list" id="plList"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" data-view="settings" aria-labelledby="st-title">
+      <div class="st-wrap">
+        <header class="st-head">
+          <h2 class="vt st-title" id="st-title">设置</h2>
+          <p class="st-lede">技术细节和参考GitHub项目</p>
+        </header>
+
+        <section class="st-section" aria-labelledby="st-tech-title">
+          <div class="st-sh"><h3 id="st-tech-title">技术栈</h3><span>当前线上实际使用</span></div>
+          <div class="st-tech-grid">
+            <article class="st-card st-tech">
+              <div class="st-tech-head">
+                <span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M3 8h18M7.5 12l2 2-2 2M12.5 16h4"/></svg></span>
+                <h4>页面与交互</h4>
+              </div>
+              <p>个人首页、播放器与图集是原生 HTML / CSS / JavaScript，无框架、无构建；复盘看板用自托管的 Vue 3 运行时，图表全部手写 SVG。</p>
+              <ul class="st-tags"><li>HTML5</li><li>CSS3</li><li>原生 JavaScript</li><li>Vue 3</li><li>SVG</li></ul>
+            </article>
+            <article class="st-card st-tech">
+              <div class="st-tech-head">
+                <span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>
+                <h4>播放器与图集</h4>
+              </div>
+              <p>播放与频谱可视化由 &lt;audio&gt;、Web Audio API 与 Canvas 2D 自绘；图集以 iframe 嵌入自建 pic-go，通过 postMessage 联动灯箱与高度，缩略图走 jsDelivr。</p>
+              <ul class="st-tags"><li>Web Audio API</li><li>Canvas 2D</li><li>iframe postMessage</li><li>GitHub API</li><li>jsDelivr</li></ul>
+              <p class="st-ref"><span class="st-ref-k">可视化参考</span><a href="https://catbot-3.com/zh/pages/tools/audio-visualizer/" target="_blank" rel="noopener" title="Audio Visualizer · CatBot3">catbot-3.com · Audio Visualizer<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></a></p>
+            </article>
+            <article class="st-card st-tech">
+              <div class="st-tech-head">
+                <span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></span>
+                <h4>服务端与数据</h4>
+              </div>
+              <p>Java 21 的 DashServer 提供静态页面与接口；Python 每个交易日收盘后取数、计算并生成 JSON 数据与复盘文字；systemd 与 cron 负责托管和定时任务。</p>
+              <ul class="st-tags"><li>Java 21</li><li>Python 3</li><li>JSON</li><li>systemd</li><li>cron</li></ul>
+            </article>
+            <article class="st-card st-tech">
+              <div class="st-tech-head">
+                <span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.8 8.6 4.2 4.2 0 0 0 7 18z"/></svg></span>
+                <h4>部署与网络</h4>
+              </div>
+              <p>站点跑在阿里云 ECS 上，域名经 Cloudflare CDN 与 Tunnel 回源；图床和图集托管在 GitHub Pages，图片再由 jsDelivr 分发。</p>
+              <ul class="st-tags"><li>阿里云 ECS</li><li>Cloudflare Tunnel</li><li>Cloudflare CDN</li><li>GitHub Pages</li><li>jsDelivr</li></ul>
+            </article>
+            <article class="st-card st-tech wide">
+              <div class="st-tech-head">
+                <span class="st-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 12 5l7 14M8.2 14.2h7.6"/></svg></span>
+                <h4>字体与素材</h4>
+              </div>
+              <p>首页打字机使用 Zpix 3.3.0 像素字体（按用字子集化），中文界面使用 HarmonyOS Sans SC，两者都自托管在 /fonts；图标以手写 SVG 为主，favicon 的旗帜字形来自 Font Awesome Free 5.15.4。</p>
+              <ul class="st-tags"><li>Zpix 3.3.0</li><li>HarmonyOS Sans SC</li><li>Font Awesome Free 5.15.4</li><li>手写 SVG</li></ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="st-section" aria-labelledby="st-gh-title">
+          <div class="st-sh"><h3 id="st-gh-title">参考的 GitHub 项目</h3><span>视觉参考 · 直接使用 · 自建项目</span></div>
+          <div class="st-repo-list">
+            <a class="st-repo" href="https://github.com/amll-dev/applemusic-like-lyrics" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">amll-dev /</span> applemusic-like-lyrics</div>
+                <p class="st-repo-desc">Apple Music 式歌词与播放页的代表项目。播放器的「卡片」布局、歌词层次与沉浸氛围参考了它；页面为原生实现，未引入其代码（AGPL-3.0）。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge ref">视觉参考</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+            <a class="st-repo" href="https://github.com/SolidZORO/zpix-pixel-font" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">SolidZORO /</span> zpix-pixel-font</div>
+                <p class="st-repo-desc">Zpix（最像素）字体，首页打字机使用的像素字形来自它；自托管 zpix-hero.woff2 子集（约 3 KB），个人站点使用免费。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge use">字体</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+            <a class="st-repo" href="https://github.com/vuejs/core" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">vuejs /</span> core</div>
+                <p class="st-repo-desc">Vue 3 的官方仓库。复盘看板直接加载自托管的 vue.global.prod.js，无构建步骤、无 Node 依赖（MIT）。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge use">运行时</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+            <a class="st-repo" href="https://github.com/FortAwesome/Font-Awesome" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">FortAwesome /</span> Font-Awesome</div>
+                <p class="st-repo-desc">favicon 的旗帜字形取自 Font Awesome Free 5.15.4 的 solid flag，按 CC BY 4.0 署名使用。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge use">图标素材</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+            <a class="st-repo" href="https://github.com/myal-325/pic-go" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">myal-325 /</span> pic-go</div>
+                <p class="st-repo-desc">自己的图床项目：图片存在 GitHub 仓库，网页端上传、浏览、删除；首页图集用 iframe 直接嵌入，图片走 GitHub Pages 与 jsDelivr。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge own">自建项目</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+            <a class="st-repo" href="https://github.com/myal-325/stock-review" target="_blank" rel="noopener">
+              <div class="st-repo-main">
+                <div class="st-repo-name"><span class="st-owner">myal-325 /</span> stock-review</div>
+                <p class="st-repo-desc">自己的 A 股复盘项目：Java 21 服务 + Python 数据管道 + Vue 3 前端，每个交易日收盘后自动生成。GitHub 是早期开源快照，线上版本更新更快。</p>
+              </div>
+              <div class="st-repo-side"><span class="st-badge own">自建项目</span><span class="st-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"/></svg></span></div>
+            </a>
+          </div>
+        </section>
+
+        <footer class="st-foot">
+          <span>最后更新 · 2026-12-29</span>
+          <span>只列当前线上实际使用的技术与真实参考过的项目 · <a href="https://github.com/myal-325" target="_blank" rel="noopener">GitHub · myal-325</a></span>
+          <span class="st-credit">使用DeepSeek-V4.1-flash制作</span>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+
+</div>
+<script src="/music.js?v=20261229b"></script>
+</body>
+</html>

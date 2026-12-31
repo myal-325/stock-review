@@ -443,3 +443,8 @@ html,body{background:#f1f2f4!important}
 /* 分区标题与其内容贴紧，和上一块拉开 */
 .main>.secttl{margin-bottom:-6px!important}
 .main>.secttl+.mkt,.main>.secttl+.bmp,.main>.secttl+.two,.main>.secttl+.sects{margin-top:0!important}
+
+/* 板块榜：5 日涨幅小字（在当日涨幅下方，hover 看超额） */
+.sbrow .sb5{display:block;font-size:10px;line-height:1.25;margin-top:1px;color:#8a94a6;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sbrow .sb5:hover{color:#c2410c}
+@media (max-width:900px){.sbrow .sb5{display:none}}

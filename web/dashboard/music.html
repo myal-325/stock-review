@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#8fb0c9">
+<title>yal · 首页</title>
+<link rel="canonical" href="/home.html">
+<script>
+(function () {
+  var h = location.hash || '#player';
+  if (h === '#home') h = '';
+  location.replace('/home.html' + h);
+})();
+</script>
+</head>
+<body style="margin:0;background:#1c2128;color:#eef3f9;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh">
+<p style="font-size:14px;opacity:.8">正在打开首页… <a href="/home.html#player" style="color:#8fb0c9">继续</a></p>
+</body>
+</html>

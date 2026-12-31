@@ -1,0 +1,38 @@
+/* 文章与图集：接在新站 article 视图里，风格沿用浅色卡片 */
+.artlist{display:flex;flex-direction:column;gap:12px;max-width:760px;margin:0 auto}
+.art{background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.62);border-radius:14px;
+  padding:16px 18px;cursor:pointer;transition:background .16s ease,transform .16s ease}
+.art:hover{background:rgba(255,255,255,.93);transform:translateY(-1px)}
+.art.open{background:rgba(255,255,255,.97)}
+.art-cover{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:12px;display:block}
+.art-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.art-date{font-size:12px;color:#6b7280;font-variant-numeric:tabular-nums}
+.art-tag{font-size:11px;color:#4b5563;background:rgba(17,24,32,.06);border-radius:999px;padding:2px 9px}
+.art-tt{font-size:16px;font-weight:650;margin:0 0 6px;letter-spacing:-.01em;line-height:1.45}
+.art-brief{margin:0;font-size:13px;color:#4b5563;line-height:1.7}
+.art-body.hide{display:none}
+.art-body{margin-top:12px;padding-top:12px;border-top:1px dashed rgba(17,24,32,.14);font-size:13.5px;line-height:1.85;color:#1f2937}
+.art-body p{margin:0 0 10px}
+.art-body p:last-child{margin-bottom:0}
+.art-body a{color:#0b62d0}
+.art-img{max-width:100%;border-radius:10px;display:block;margin:6px 0}
+.art-empty{font-size:13px;color:#6b7280;margin:0}
+
+.galgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-width:760px;margin:0 auto}
+.gal-i{padding:0;border:1px solid rgba(255,255,255,.62);border-radius:12px;overflow:hidden;background:#fff;
+  aspect-ratio:1;cursor:zoom-in;transition:transform .16s ease}
+.gal-i:hover{transform:translateY(-2px)}
+.gal-i img{width:100%;height:100%;object-fit:cover;display:block}
+
+.cv{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;
+  background:rgba(8,10,14,.9);padding:20px}
+.cv.on{display:flex}
+.cv img{max-width:96vw;max-height:92vh;border-radius:8px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+.cv-x{position:fixed;top:16px;right:18px;width:36px;height:36px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.cv-x:hover{background:rgba(255,255,255,.28)}
+
+@media (max-width:640px){
+  .art{padding:14px}
+  .galgrid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+}

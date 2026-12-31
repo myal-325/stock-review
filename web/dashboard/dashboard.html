@@ -1,23 +1,606 @@
 <!doctype html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#f2f3f5">
-<title>盘后看板</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1d1d1f">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem('review-theme');
+    if (t !== 'dark' && t !== 'light') t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0f');
+  } catch (e) {}
+})();
+</script>
+<meta name="description" content="A 股收盘复盘：主要指数、市场结构、行业板块、资金面、盘后复盘与观察名单。">
+<title>盘后复盘 · yal</title>
 <link rel="icon" href="/icons/favicon/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/icons/favicon/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/fonts/jbmm/jbmm.css">
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/app.css">
-  <link rel="stylesheet" href="/terminal.css">
+<link rel="preload" href="/api/data" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="/vendor/vue.global.prod.js" as="script">
+<link rel="stylesheet" href="/review.css?v=20261230n">
 </head>
 <body>
 <div id="app"><div class="boot">加载中…</div></div>
+<noscript><div class="noscript">需要启用 JavaScript 才能查看复盘数据。</div></noscript>
+
+<script type="text/x-template" id="chart-tpl">
+<div class="cw" ref="wrap">
+  <svg v-if="view" ref="svgEl" :viewBox="'0 0 ' + W + ' ' + H" :class="{ dragging }" tabindex="0" @pointermove="onMove" @pointerdown="onDown" @pointerup="onUp" @pointercancel="onUp" @pointerleave="onLeave" @wheel.prevent="onWheel" @keydown="onKey" @dblclick="onDbl" role="img" :aria-label="label" preserveAspectRatio="none">
+    <g>
+      <line v-for="(t, i) in view.yticks" :key="'g' + i" :x1="L" :x2="W - R" :y1="t.y" :y2="t.y" class="grid-line" />
+      <text v-for="(t, i) in view.yticks" :key="'y' + i" :x="L - 10" :y="t.y + 4" text-anchor="end" class="axis-label">{{ fmtTick(t.v) }}</text>
+      <text v-for="(t, i) in view.xt" :key="'x' + i" :x="t.x" :y="H - 8" text-anchor="middle" class="axis-label">{{ t.label }}</text>
+      <path v-if="view.area" :d="view.area" class="area" />
+      <path v-for="(p, i) in view.paths" :key="'p' + i" :d="p" fill="none" :stroke="view.ser[i].color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <g v-if="hover >= 0">
+        <line :x1="view.xs[hover]" :x2="view.xs[hover]" :y1="T" :y2="H - B" class="crosshair" />
+        <template v-for="(s, i) in view.ser" :key="'h' + i">
+          <circle v-if="s.vals[hover] != null" :cx="view.xs[hover]" :cy="view.y(s.vals[hover])" r="4" :fill="s.color" stroke="#fff" stroke-width="2" />
+        </template>
+      </g>
+    </g>
+  </svg>
+  <div v-else class="chart-empty">当前窗口暂无足够数据</div>
+  <Teleport to="body">
+    <div class="chart-tip" :class="{ on: hover >= 0 && !!view }" ref="tip">
+      <template v-if="hover >= 0 && view">
+        <div class="tip-date">{{ dates[view.start + hover] }}<span v-if="tipBasis" class="tip-basis">{{ tipBasis }}</span></div>
+        <div v-for="(s, i) in view.ser" :key="'t' + i" class="tip-row"><i :style="{ background: s.color }"></i><span class="tip-name">{{ s.name }}</span><b>{{ fmtTip(s.vals[hover]) }}</b></div>
+      </template>
+    </div>
+  </Teleport>
+</div>
+</script>
+
+<script type="text/x-template" id="cycle-tpl">
+<div class="cycle-chart" ref="wrap">
+  <div class="cycle-stage" ref="stage" tabindex="0" role="img" :aria-label="ariaLabel"
+       @pointermove="onMove" @pointerdown="onDown" @pointerup="onUp" @pointercancel="onUp" @pointerleave="onLeave"
+       @keydown.left.prevent="onKey(-1)" @keydown.right.prevent="onKey(1)" @keydown.escape="hover = -1" @blur="hover = -1">
+    <svg :viewBox="'0 0 ' + geom.w + ' ' + geom.h" :width="geom.w" :height="geom.h" aria-hidden="true">
+      <g>
+        <template v-for="t in yTicks" :key="'g' + t">
+          <line class="grid-line" :x1="L" :x2="L + geom.plotW" :y1="geom.y(t)" :y2="geom.y(t)" />
+          <text class="axis-label" :x="L - 8" :y="geom.y(t) + 3.5" text-anchor="end">{{ t }}</text>
+        </template>
+        <line v-if="hover >= 0 && viewRows[hover]" class="cycle-cross" :x1="geom.cx(hover)" :x2="geom.cx(hover)" :y1="geom.T" :y2="geom.stripY + geom.stripH" />
+        <path v-if="linePath" class="cycle-line" :d="linePath" fill="none" />
+        <g>
+          <template v-for="(r, i) in viewRows" :key="'d' + r.date">
+            <circle v-if="r.l1 != null" class="cycle-dot" :class="{ on: hover === i }" :cx="geom.cx(i)" :cy="geom.y(r.l1)" :r="hover === i ? (geom.cmp ? 4.6 : 5.2) : (geom.cmp ? 2.4 : 3)" />
+          </template>
+        </g>
+        <g>
+          <rect v-for="(r, i) in viewRows" :key="'s' + r.date" class="cycle-cell" :class="{ on: hover === i }" :x="geom.cellX(i)" :y="geom.stripY" :width="geom.cellW" :height="geom.stripH" :rx="geom.rx" :fill="phaseColor(r.phase)" />
+        </g>
+        <text class="axis-label cycle-row-label" :x="L - 8" :y="geom.stripY + geom.stripH / 2 + 3.5" text-anchor="end">周期</text>
+        <text v-for="tick in xTicks" :key="'x' + tick.i" class="axis-label" :x="geom.cx(tick.i)" :y="geom.axisY" text-anchor="middle">{{ tick.label }}</text>
+      </g>
+    </svg>
+    <Teleport to="body">
+      <div class="chart-tip cycle-tip" :class="{ on: hover >= 0 && !!viewRows[hover] }" :style="tipPos" ref="tip" role="status">
+        <template v-if="hover >= 0 && viewRows[hover]">
+          <div class="tip-date">{{ viewRows[hover].date }}</div>
+          <div class="tip-row"><i style="background: var(--cycle-line)"></i><span class="tip-name">L1 情绪分</span><b>{{ fmtL1(viewRows[hover]) }}</b></div>
+          <div class="tip-row"><i :style="{ background: phaseColor(viewRows[hover].phase) }"></i><span class="tip-name">周期位置</span><b>{{ viewRows[hover].phase }}期第 {{ viewRows[hover].day }} 日</b></div>
+          <div class="tip-sub">起点 {{ viewRows[hover].origin }} · 最高 {{ viewRows[hover].maxBoard }} 板 · 涨停 {{ viewRows[hover].lu }} 家 · 晋级率 {{ fmtN(viewRows[hover].promote, 2) }}</div>
+        </template>
+      </div>
+    </Teleport>
+  </div>
+  <div class="cycle-foot">
+    <div class="cycle-legend" aria-label="周期阶段图例">
+      <span class="cycle-lg" v-for="p in phases" :key="p.name" :class="{ on: nowPhase === p.name }" :title="p.rule"><i :style="{ background: p.color }"></i>{{ p.name }}</span>
+    </div>
+    <div class="cycle-range">
+      <button type="button" class="cycle-range-btn" :class="{ on: calOpen }" ref="rangeBtn" aria-haspopup="dialog" :aria-expanded="calOpen ? 'true' : 'false'" :aria-label="'选择时间段，当前 ' + rangeTriggerText" @click.stop="toggleCal" @keydown.enter.prevent.stop="toggleCal" @keydown.space.prevent.stop="toggleCal" @keydown.escape.stop.prevent="closeCal(true)">
+        <svg class="cycle-range-ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.4" rx="2.4"/><path d="M2.2 6.4h11.6M5.2 1.8v2.8M10.8 1.8v2.8"/></svg>
+        <span class="cycle-range-label">时间段</span>
+        <span class="cycle-range-val">{{ rangeTriggerText }}</span>
+        <svg class="cycle-range-chev" viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="chart-hint cycle-hint-row">
+    <span>{{ calOpen ? '正在选择时间段 · 点「确定」后应用到图表' : rangeLabel }}</span>
+    <span>{{ calOpen ? '快捷项点击后立即生效' : '悬停或点按查看每日读数' }}</span>
+  </div>
+  <Teleport to="body">
+    <div v-if="calOpen" class="calpop cycle-calpop" :style="calPos" ref="calEl" role="dialog" aria-label="选择时间段" @keydown.escape.stop.prevent="closeCal(true)" @mouseleave="calHover = -1">
+      <div class="calhd">
+        <button class="calnav" type="button" aria-label="上个月" :disabled="!canPrev" @click="calShift(-1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
+        <b>{{ calTitle }}</b>
+        <button class="calnav" type="button" aria-label="下个月" :disabled="!canNext" @click="calShift(1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
+      </div>
+      <div class="calwk" aria-hidden="true"><span v-for="w in weekdays" :key="w">{{ w }}</span></div>
+      <div class="calgrid" role="group" aria-label="选择起止交易日">
+        <template v-for="c in calCells" :key="c.key">
+          <span v-if="c.blank" class="cald blank" aria-hidden="true"></span>
+          <button v-else type="button" class="cald" :class="{ has: c.has, sel: c.sel, range: c.range }" :disabled="!c.has" :aria-label="c.aria" :aria-pressed="c.sel ? 'true' : null" @click="calPick(c)" @mouseenter="calHoverDay(c)">{{ c.day }}</button>
+        </template>
+      </div>
+      <div class="cycle-cal-foot">
+        <div class="cycle-presets" v-if="presets.length > 1" role="group" aria-label="快捷时间段">
+          <button v-for="p in presets" :key="p.key" type="button" class="cycle-preset" :class="{ on: activePreset === p.key }" :aria-pressed="activePreset === p.key ? 'true' : 'false'" @click="applyPreset(p)">{{ p.label }}</button>
+        </div>
+        <button type="button" class="cycle-cal-ok" @click="confirmCal">确定</button>
+      </div>
+    </div>
+  </Teleport>
+</div>
+</script>
+
+<script type="text/x-template" id="review-tpl">
+<template v-if="data">
+<a class="skip-link" href="#main">跳到正文</a>
+<div class="calmask" v-if="calOpen" @click="calClickAway"></div>
+
+<header class="gnav">
+  <div class="gnav-in">
+    <div class="gnav-left">
+      <a class="brand" href="/home.html" aria-label="yal · 返回首页"><span class="brand-word">yal</span><span class="brand-div" aria-hidden="true"></span><span class="brand-page">盘后复盘</span></a>
+      <nav class="gnav-links" aria-label="页面导航">
+        <a v-for="n in navItems" :key="n.id" :href="'#' + n.id" :class="{ on: navActive === n.id }" :aria-current="navActive === n.id ? 'location' : null" @click="goTo(n.id, $event)">{{ n.label }}</a>
+      </nav>
+    </div>
+    <div class="gnav-actions">
+      <span class="upd-head" :title="builtTitle"><span class="upd-dot" aria-hidden="true"></span>数据上次更新 <b>{{ builtShort }}</b></span>
+      <div class="date-wrap">
+        <button type="button" class="date-btn" :class="{ on: calOpen }" aria-haspopup="dialog" :aria-expanded="calOpen ? 'true' : 'false'" :aria-label="'切换交易日，当前 ' + date" @click.stop="calToggle()">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.4" rx="2.4"/><path d="M2.2 6.4h11.6M5.2 1.8v2.8M10.8 1.8v2.8"/></svg>
+          <span class="d-long">{{ date }}</span><span class="d-short">{{ date.slice(5) }}</span>
+          <svg class="cal-chev" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>
+        </button>
+        <div class="calpop" v-if="calOpen" role="dialog" aria-label="选择交易日" @click.stop>
+          <div class="calhd">
+            <button class="calnav" type="button" aria-label="上个月" @click="calShift(-1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
+            <b>{{ calTitle }}</b>
+            <button class="calnav" type="button" aria-label="下个月" @click="calShift(1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
+          </div>
+          <div class="calwk" aria-hidden="true"><span v-for="w in weekdays" :key="w">{{ w }}</span></div>
+          <div class="calgrid">
+            <template v-for="c in calCells" :key="c.key">
+              <span v-if="c.blank" class="cald blank" aria-hidden="true"></span>
+              <button v-else type="button" class="cald" :class="{ has: c.has, sel: c.sel }" :disabled="!c.has" :aria-label="c.iso + (c.has ? '' : '，无复盘数据')" :aria-current="c.sel ? 'date' : null" @click="calPick(c)">{{ c.day }}</button>
+            </template>
+          </div>
+          <div class="calfoot">可回看 {{ dateList.length }} 个交易日</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" aria-label="导出当日早报（Markdown）" title="导出早报" @click="exportBrief">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.4v7.4M5.2 7.1 8 9.9l2.8-2.8M2.8 11.9v1.1c0 .6.4 1 1 1h8.4c.6 0 1-.4 1-1v-1.1"/></svg>
+        <span class="btn-label">导出</span>
+      </button>
+      <button type="button" class="icon-btn" aria-label="刷新数据" title="刷新数据" @click="doReload">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.55-3.7"/><path d="M13.3 2.7v2.9h-2.9"/></svg>
+        <span class="btn-label">刷新</span>
+      </button>
+      <button type="button" class="icon-btn theme-toggle" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" :title="isDark ? '切换到浅色模式' : '切换到深色模式'" @click="toggleTheme">
+        <svg v-if="isDark" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.9"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M12.5 3.5l-1 1M4.5 11.5l-1 1"/></svg>
+        <svg v-else viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 9.7A5.6 5.6 0 0 1 6.3 2.6a5.6 5.6 0 1 0 7.1 7.1Z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page" id="main" tabindex="-1">
+  <section class="hero" id="overview" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <template v-if="hero.titleRaw">
+        <h1 class="hero-title" id="hero-title" :class="{ long: hero.titleRaw.length > 6 }" :aria-label="hero.titleRaw">
+          <template v-for="(part, i) in hero.titleParts" :key="i"><span v-if="i > 0" class="hero-slash">/</span><span>{{ part }}</span></template>
+        </h1>
+        <p class="hero-detail" v-if="hero.detail">{{ hero.detail }}</p>
+        <div class="hero-facts" v-if="hero.facts.length">
+          <span class="hero-fact" v-for="(f, i) in hero.facts" :key="i"><template v-for="(p, j) in f.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></span>
+        </div>
+        <div class="hero-cycle" v-if="hero.meta.length" aria-label="周期位置">
+          <span class="hero-cycle-item" v-for="(m, i) in hero.meta" :key="i"><template v-for="(p, j) in m.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></span>
+        </div>
+        <p class="hero-extra" v-if="hero.extras.length"><template v-for="(f, i) in hero.extras" :key="i"><template v-for="(p, j) in f.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template><span v-if="i < hero.extras.length - 1">　</span></template></p>
+      </template>
+      <template v-else>
+        <h1 class="hero-title" id="hero-title">{{ date }} 复盘</h1>
+        <div class="hero-fallback"><p v-for="(f, i) in hero.fallback" :key="i"><template v-for="(p, j) in f.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></p></div>
+      </template>
+      <p class="upd-hero" :title="builtTitle"><span class="upd-dot" aria-hidden="true"></span><span>数据上次更新时间 <b>{{ builtText }}</b></span></p>
+      <p class="past-note" v-if="isPast">{{ pastNote }}</p>
+    </div>
+    <aside class="temp-tile" :class="'tone-' + tempTone" aria-label="市场温度">
+      <div class="temp-head">
+        <span class="temp-label">市场温度</span>
+        <button type="button" class="info info-dark" data-tip="市场温度 = 上涨家数 ÷（上涨 + 下跌 + 平盘）× 100，只作读数，不作买卖信号；数值越高，上涨家数占比越大。" aria-label="市场温度口径说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+      <div class="temp-main"><span class="temp-num">{{ temp == null ? '—' : temp }}</span><span class="temp-den">/ 100</span></div>
+      <div class="temp-word">{{ tempWord }}</div>
+      <div class="temp-scale" role="img" :aria-label="temp == null ? '市场温度暂无读数' : ('市场温度 ' + temp + ' / 100，' + tempWord)">
+        <div class="temp-track"><span class="temp-fill" :style="{ width: tempFill }"></span></div>
+        <div class="temp-ends" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+      </div>
+      <p class="temp-cap">{{ tempCaption }}</p>
+    </aside>
+  </section>
+
+  <section class="block" aria-label="主要指数">
+    <div class="tile idx-tile">
+      <div class="tile-head idx-head"><h2 class="tile-title">主要指数</h2><span class="tile-meta">{{ overviewDate }} 收盘</span></div>
+      <div class="idx-grid">
+        <div class="idx" v-for="(t, i) in tiles" :key="i">
+          <div class="idx-name">{{ t.label || t.name }}</div>
+          <div class="idx-price">{{ t.price == null ? '—' : fmtN(t.price) }}</div>
+          <div class="idx-foot">
+            <span class="chg-pill" :class="cls(t.chg)">{{ t.chg == null ? '—' : fmtPct(t.chg) }}</span>
+            <span class="idx-pre">前值 {{ t.pre == null ? '—' : fmtN(t.pre) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="structure" aria-labelledby="structure-title">
+    <div class="section-head"><h2 id="structure-title">市场结构</h2><span class="section-meta">涨跌分布与涨跌停结构</span></div>
+    <div class="grid-2 structure-grid">
+      <section class="tile breadth-tile" aria-label="涨跌分布">
+        <div class="tile-head"><h3 class="tile-title">涨跌分布</h3><span class="tile-meta">全市场个股</span></div>
+        <div class="dist-nums">
+          <div class="dist-num up"><span class="dist-label">上涨</span><b class="dist-count">{{ breadth.up == null ? '—' : breadth.up }}</b><span class="dist-pct">{{ dist.tot ? fmtN(dist.upPct, 1) + '%' : '—' }}</span><em class="dist-chg" :class="distCompare.up.cls" :title="distCompare.up.title"><span>较前日</span> <span class="dist-chg-val">{{ distCompare.up.text }}</span></em></div>
+          <div class="dist-num down"><span class="dist-label">下跌</span><b class="dist-count">{{ breadth.down == null ? '—' : breadth.down }}</b><span class="dist-pct">{{ dist.tot ? fmtN(dist.dnPct, 1) + '%' : '—' }}</span><em class="dist-chg" :class="distCompare.down.cls" :title="distCompare.down.title"><span>较前日</span> <span class="dist-chg-val">{{ distCompare.down.text }}</span></em></div>
+          <div class="dist-num flat"><span class="dist-label">平盘</span><b class="dist-count">{{ breadth.flat == null ? '—' : breadth.flat }}</b><span class="dist-pct">{{ dist.tot ? fmtN(dist.flPct, 1) + '%' : '—' }}</span><em class="dist-chg" :class="distCompare.flat.cls" :title="distCompare.flat.title"><span>较前日</span> <span class="dist-chg-val">{{ distCompare.flat.text }}</span></em></div>
+        </div>
+        <div class="dist-bar" role="img" :aria-label="distAria">
+          <span v-if="dist.up > 0" class="dist-seg up" :style="{ width: dist.upPct + '%' }"></span>
+          <span v-if="dist.dn > 0" class="dist-seg down" :style="{ width: dist.dnPct + '%' }"></span>
+          <span v-if="dist.fl > 0" class="dist-seg flat" :style="{ width: dist.flPct + '%' }"></span>
+        </div>
+        <div class="tile-foot dist-foot">
+          <span>个股中位 <b :class="cls(breadth.median)">{{ fmtPct(breadth.median) }}</b> <em class="dist-chg" :class="distCompare.median.cls" :title="distCompare.median.title"><span>较前日</span> <span class="dist-chg-val">{{ distCompare.median.text }}</span></em></span>
+          <span>均值 <b :class="cls(breadth.mean)">{{ fmtPct(breadth.mean) }}</b> <em class="dist-chg" :class="distCompare.mean.cls" :title="distCompare.mean.title"><span>较前日</span> <span class="dist-chg-val">{{ distCompare.mean.text }}</span></em></span>
+        </div>
+      </section>
+      <section class="tile limit-tile" aria-label="涨停结构">
+        <div class="tile-head"><h3 class="tile-title">涨停结构</h3><span class="tile-meta">最高 {{ breadth.max_board == null ? '—' : breadth.max_board + ' 板' }}</span></div>
+        <div class="limit-main">
+          <div class="limit-col">
+            <span class="limit-label">涨停</span>
+            <div class="limit-val">
+              <b class="limit-num up">{{ breadth.lu == null ? '—' : breadth.lu }}</b>
+              <span class="limit-prev" :title="limitCompare.prevLuTitle">前日 <b>{{ limitCompare.prevLuText }}</b></span>
+            </div>
+          </div>
+          <span class="limit-div" aria-hidden="true"></span>
+          <div class="limit-col">
+            <span class="limit-label">跌停</span>
+            <div class="limit-val">
+              <b class="limit-num down">{{ breadth.ld == null ? '—' : breadth.ld }}</b>
+              <span class="limit-prev" :title="limitCompare.prevLdTitle">前日 <b>{{ limitCompare.prevLdText }}</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="limit-meta">
+          <div>
+            <span>炸板</span>
+            <b>{{ breadth.broken == null ? '—' : breadth.broken }}</b>
+            <em class="limit-chg" :class="limitCompare.broken.cls" :title="limitCompare.broken.title"><span>较前日</span> <span class="limit-chg-val">{{ limitCompare.broken.text }}</span></em>
+          </div>
+          <div>
+            <span>晋级率</span>
+            <b>{{ fmtN(breadth.promote, 2) }}</b>
+            <em class="limit-chg" :class="limitCompare.promote.cls" :title="limitCompare.promote.title"><span>较前日</span> <span class="limit-chg-val">{{ limitCompare.promote.text }}</span></em>
+          </div>
+          <div>
+            <span>成交额</span>
+            <b>{{ breadth.amount_yi == null ? '—' : fmtN(breadth.amount_yi, 0) + ' 亿' }}</b>
+            <em class="limit-chg" :class="limitCompare.amount.cls" :title="limitCompare.amount.title"><span>较前日</span> <span class="limit-chg-val">{{ limitCompare.amount.text }}</span></em>
+          </div>
+        </div>
+      </section>
+    </div>
+      <section class="tile cycle-tile" aria-label="情绪周期">
+        <div class="tile-head cycle-head">
+          <div class="cycle-head-title"><h3 class="tile-title">情绪周期</h3><span class="tile-meta">{{ cycleMeta }}</span></div>
+          <div class="cycle-now" v-if="cycleNow">
+            <span class="cycle-now-item">
+              <span class="cycle-now-label">L1 情绪分</span>
+              <b class="cycle-now-val">{{ cycleNow.l1 == null ? '—' : fmtN(cycleNow.l1, 1) }}</b>
+              <span class="cycle-now-delta" :class="cycleNow.delta > 0 ? 'up' : cycleNow.delta < 0 ? 'down' : ''">{{ cycleDeltaText }}</span>
+              <button type="button" class="info" :data-tip="cycleL1Tip" aria-label="L1 情绪分口径说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button>
+            </span>
+            <span class="cycle-now-item">
+              <i class="cycle-now-dot" :style="{ background: phaseColor(cycleNow.phase) }" aria-hidden="true"></i>
+              <span class="cycle-now-label">周期位置</span>
+              <b class="cycle-now-val">{{ cycleNow.phase }}期第 {{ cycleNow.day }} 日</b>
+              <span class="cycle-now-sub">（起点 {{ cycleNow.origin }}）</span>
+              <button type="button" class="info" :data-tip="cycleCycleTip" aria-label="周期位置口径说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button>
+            </span>
+          </div>
+        </div>
+        <cycle-chart :rows="cycleSeries"></cycle-chart>
+      </section>
+  </section>
+
+  <section class="block" id="mainline" aria-labelledby="mainline-title">
+    <div class="section-head"><h2 id="mainline-title">{{ themeList.length ? '当日主线题材' : '当日主线行业' }}</h2><span class="section-meta">{{ themeList.length ? themeMeta : mainlineMeta }}</span></div>
+    <div class="tile theme-tile" v-if="themeList.length && themeActive" @mouseleave="themeLeave">
+      <div class="theme-grid">
+        <div class="theme-side">
+          <div class="theme-rail-head"><span class="theme-rail-title">题材排行</span><span class="theme-rail-meta">{{ themeCountText }}</span></div>
+          <div class="theme-rail" ref="themeRail" role="group" aria-label="题材排行，悬停预览、点击锁定、滚轮滚动">
+            <button v-for="(t, i) in themeList" :key="t.name" type="button" class="theme-row" :class="{ on: themeIdx === i, lead: i === 0 }" :aria-pressed="themeIdx === i" :aria-label="'第 ' + (i + 1) + ' 名 ' + t.name + '，' + t.count + ' 只涨停'" @mousemove="themeHover(i)" @focus="themeHover(i)" @click="themePick(i)" @keydown.down.prevent="themeStep(1)" @keydown.up.prevent="themeStep(-1)" @keydown.right.prevent="themeStep(1)" @keydown.left.prevent="themeStep(-1)">
+              <span class="theme-rank" aria-hidden="true">{{ i + 1 }}</span>
+              <span class="theme-row-name">{{ t.name }}</span>
+              <span class="theme-row-num">{{ t.count }}<small>只</small></span>
+              <span class="theme-row-bar" aria-hidden="true"><i :style="{ width: themePct(t.count) }"></i></span>
+            </button>
+          </div>
+          <div class="theme-hint">悬停预览 <span aria-hidden="true">·</span> 点击锁定 <span aria-hidden="true">·</span> 滚轮滚动</div>
+        </div>
+        <div class="theme-detail" role="region" :aria-label="themeActive.name + ' 涨停股'" aria-live="polite">
+          <div class="theme-detail-head">
+            <div class="theme-detail-title">
+              <span class="theme-rank lead" aria-hidden="true">{{ themeIdx + 1 }}</span>
+              <h3 class="theme-name">{{ themeActive.name }}</h3>
+              <span class="theme-flag" :class="{ hot: themeIdx < 3 }">{{ themeIdx < 3 ? '主线题材' : '活跃题材' }}</span>
+            </div>
+            <div class="theme-nav" role="group" aria-label="切换题材">
+              <button type="button" class="theme-navbtn" aria-label="上一个题材" title="上一个题材" @click="themeStep(-1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg></button>
+              <span class="theme-pos" aria-hidden="true">{{ themeIdx + 1 }} / {{ themeList.length }}</span>
+              <button type="button" class="theme-navbtn" aria-label="下一个题材" title="下一个题材" @click="themeStep(1)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5 11 8l-4.5 4.5"/></svg></button>
+            </div>
+          </div>
+          <div class="theme-stat">
+            <div class="theme-count"><b class="up">{{ themeActive.count }}</b><span>只涨停</span></div>
+            <div class="theme-bar" aria-hidden="true"><i :style="{ width: themePct(themeActive.count) }"></i></div>
+            <span class="theme-max" v-if="themeActive.maxBoard > 1">最高 {{ themeActive.maxBoard }} 板</span>
+          </div>
+          <div class="theme-stock-scroll" ref="themeStockBox" tabindex="0" :aria-label="themeActive.name + ' 涨停股名单，共 ' + themeActive.count + ' 只'">
+            <ul class="theme-stocks">
+              <li class="theme-stock" v-for="s in themeActive.stocks" :key="s[0]"><span class="theme-stock-code">{{ s[0] }}</span><span class="theme-stock-name">{{ s[1] }}</span><span class="theme-board" v-if="s[2] > 1">{{ s[2] }}板</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tile mainline-tile" v-else-if="mainline.length">
+      <div class="mainline-list" :class="'count-' + mainline.length">
+        <article class="mainline-item" v-for="(m, i) in mainline" :key="m.code + '-' + i">
+          <div class="mainline-top">
+            <span class="mainline-rank" :aria-label="'主线第 ' + (i + 1) + ' 位'">{{ i + 1 }}</span>
+            <span class="mainline-code" v-if="m.code">{{ m.code }}</span>
+          </div>
+          <h3 class="mainline-name">{{ m.name }}</h3>
+          <div class="mainline-foot">
+            <div class="mainline-count"><b class="up">{{ m.count }}</b><span>只涨停</span></div>
+            <div class="mainline-bar" aria-hidden="true"><i :style="{ width: m.w + '%' }"></i></div>
+          </div>
+          <ul class="mainline-stocks" v-if="m.stocks && m.stocks.length" :aria-label="m.name + ' 涨停股名单'">
+            <li class="mainline-stock" v-for="s in m.stocks" :key="s.code"><span class="mainline-stock-code">{{ s.code }}</span><span class="mainline-stock-name">{{ s.name }}</span></li>
+          </ul>
+        </article>
+      </div>
+    </div>
+    <div class="tile empty-tile" v-else>
+      <p class="empty-title">当日暂无主线题材</p>
+      <p class="empty-text">该交易日的涨停池没有题材标签，无法统计主线题材。</p>
+    </div>
+  </section>
+
+  <section class="block" id="sectors" aria-labelledby="sectors-title">
+    <div class="section-head"><h2 id="sectors-title">行业板块</h2><span class="section-meta" v-if="sectorsData">{{ sectorsData.close_date }} · {{ sectorsData.n }} 个行业 · 收盘口径</span></div>
+    <template v-if="sectorsData">
+      <div class="grid-2 sectors-grid">
+        <section class="tile sector-tile" aria-label="领涨行业">
+          <div class="tile-head"><h3 class="tile-title">领涨行业</h3><span class="tile-meta">涨幅前 6</span></div>
+          <div class="sector-list">
+            <div class="srow" v-for="x in sectorsData.top.slice(0, 6)" :key="x.code">
+              <span class="sname" :title="x.name">{{ x.name }}</span>
+              <span class="sbar" aria-hidden="true"><i :class="cls(x.chg)" :style="{ width: x.w + '%' }"></i></span>
+              <b class="spct" :class="cls(x.chg)">{{ fmtPct(x.chg) }}</b>
+              <span class="s5" :title="'5日 ' + fmtPct(x.chg5) + ' · 超额 ' + fmtPct(x.ex5)">5日 {{ fmtPct(x.chg5) }}</span>
+            </div>
+          </div>
+        </section>
+        <section class="tile sector-tile" aria-label="领跌行业">
+          <div class="tile-head"><h3 class="tile-title">领跌行业</h3><span class="tile-meta">跌幅前 6</span></div>
+          <div class="sector-list">
+            <div class="srow" v-for="x in sectorsData.bot.slice(0, 6)" :key="x.code">
+              <span class="sname" :title="x.name">{{ x.name }}</span>
+              <span class="sbar" aria-hidden="true"><i :class="cls(x.chg)" :style="{ width: x.w + '%' }"></i></span>
+              <b class="spct" :class="cls(x.chg)">{{ fmtPct(x.chg) }}</b>
+              <span class="s5" :title="'5日 ' + fmtPct(x.chg5) + ' · 超额 ' + fmtPct(x.ex5)">5日 {{ fmtPct(x.chg5) }}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </template>
+    <div v-else class="tile empty-tile"><p class="empty-title">行业板块数据暂不可用</p><p class="empty-text">复盘正文与其他指标不受影响，可稍后刷新重试。</p></div>
+  </section>
+
+  <section class="block" id="funds" aria-labelledby="funds-title">
+    <div class="section-head"><h2 id="funds-title">资金面</h2><span class="section-meta">国家队持仓与护盘裂口</span></div>
+    <div class="tile fund-summary" v-if="fundSummary || etfTotal || etfMoves.length" :class="{ single: !etfMoves.length }">
+      <div class="fund-main">
+        <div class="fund-label"><span>{{ fundSummary ? fundSummary.label : '国家队 ETF 持仓（四宽基合计）' }}</span><button type="button" class="info" data-tip="四宽基（沪深300 / 上证50 / 中证500 / 中证1000）场内 ETF 规模合计，单位亿元。规模按基金季报净资产、用对应指数涨跌推算到每日，所以曲线是阶梯 + 日频波动。" aria-label="国家队持仓口径说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button></div>
+        <div class="fund-total" v-if="fundSummary"><span class="fund-num">{{ fundSummary.total.num || fundSummary.total.raw }}</span><span class="fund-unit" v-if="fundSummary.total.unit">{{ fundSummary.total.unit }}</span></div>
+        <div class="fund-total" v-else-if="etfTotal"><span class="fund-num">{{ fmtN(etfTotal, 0) }}</span><span class="fund-unit">亿</span></div>
+        <div class="fund-facts" v-if="fundSummary && fundSummary.facts.length"><span v-for="(f, i) in fundSummary.facts" :key="i"><template v-for="(p, j) in f.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></span></div>
+        <div class="fund-facts" v-else-if="!fundSummary && etfTotal"><span>四宽基 ETF 规模合计，按最新季报净资产与指数涨跌推算</span></div>
+      </div>
+      <div class="fund-moves" v-if="etfMoves.length">
+        <div class="moves-label">ETF 变动</div>
+        <div class="moves-list">
+          <span class="move" v-for="(m, mi) in etfMoves" :key="mi"><span class="move-code" v-if="m.code">{{ m.code }}</span><template v-for="(p, j) in m.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2 charts-grid">
+      <section class="tile chart-tile" aria-label="国家队 ETF 持仓走势">
+        <div class="tile-head chart-head">
+          <div class="chart-title"><h3 class="tile-title">国家队 ETF 持仓</h3><span class="chart-asof">截至 {{ etfAsof }}</span><button type="button" class="info" :data-tip="etfTip" aria-label="国家队 ETF 持仓图表说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button></div>
+          <div class="chart-ctl">
+            <div class="seg" role="group" aria-label="数据频率"><button v-for="f in freqOpts" :key="f" type="button" :class="{ on: efreq === f }" :aria-pressed="efreq === f" @click="efreq = f">{{ freqLabel(f) }}</button></div>
+            <div class="zoom" role="group" aria-label="时间窗口"><button type="button" @click="zoom('etf', 'out')" aria-label="拉长时间范围" title="拉长时间范围"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg></button><button type="button" @click="zoom('etf', 'in')" aria-label="缩短时间范围" title="缩短时间范围"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button></div>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-basis">{{ etfBasisLabel }}</span>
+          <span class="legend-item" v-for="(s, i) in etfLegend" :key="i"><i class="legend-dot" :style="{ background: s.color }"></i><span class="legend-name">{{ s.name }}</span><b :class="cls(s.val)" :title="'最新一期' + etfBasisLabel + '的涨跌幅'">{{ s.val == null ? '—' : fmtPct(s.val) }}</b></span>
+        </div>
+        <line-chart :dates="etfDates" :series="etfSeries" :win="win.etf" :start="chartStart.etf" :min-win="6" :max-win="120" mode="pct" basis="prev" :tip-basis="etfBasisLabel" :height="260" :label="etfChartLabel" @update:win="win.etf = $event" @update:start="chartStart.etf = $event" @reset="resetChart('etf')" />
+<div class="chart-hint"><span>{{ etfRangeLabel }}</span><span>拖动平移 · 滚轮缩放 · 双击回最新</span></div>
+      </section>
+      <section class="tile chart-tile" aria-label="护盘裂口走势">
+        <div class="tile-head chart-head">
+          <div class="chart-title"><h3 class="tile-title">护盘裂口</h3><span class="chart-asof" :class="{ stale: gapAsof !== chartAsof }" :title="gapAsof !== chartAsof ? '图表序列最新可得日期为 ' + gapAsof + '；当日读数见复盘正文' : null">截至 {{ gapAsof }}</span><button type="button" class="info" :data-tip="gapTip" aria-label="护盘裂口图表说明"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 7.2v4" stroke-linecap="round"/><circle cx="8" cy="4.8" r=".8" fill="currentColor" stroke="none"/></svg></button></div>
+          <div class="chart-ctl">
+            <div class="seg" role="group" aria-label="数据频率"><button v-for="f in freqOpts" :key="f" type="button" :class="{ on: efreqGap === f }" :aria-pressed="efreqGap === f" @click="efreqGap = f">{{ freqLabel(f) }}</button></div>
+            <div class="zoom" role="group" aria-label="时间窗口"><button type="button" @click="zoom('gap', 'out')" aria-label="拉长时间范围" title="拉长时间范围"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg></button><button type="button" @click="zoom('gap', 'in')" aria-label="缩短时间范围" title="缩短时间范围"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9"/></svg></button></div>
+          </div>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="legend-dot" :style="{ background: gapSeries.length ? gapSeries[0].color : '#0066cc' }"></i><span class="legend-name">护盘裂口</span><b :class="cls(gapLast)">{{ gapLast == null ? '—' : (gapLast > 0 ? '+' : '') + fmtN(gapLast, 2) + ' pp' }}</b></span>
+        </div>
+        <line-chart :dates="gapDates" :series="gapSeries" :win="win.gap" :start="chartStart.gap" :min-win="2" :max-win="120" mode="raw" unit=" pp" :height="260" :label="gapChartLabel" @update:win="win.gap = $event" @update:start="chartStart.gap = $event" @reset="resetChart('gap')" />
+<div class="chart-hint"><span>{{ gapRangeLabel }}</span><span>拖动平移 · 滚轮缩放 · 双击回最新</span></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="block" id="review" aria-labelledby="review-title">
+    <div class="section-head narrow"><h2 id="review-title">盘后复盘</h2><span class="section-meta">{{ date }} · 同花顺 / 本地双口径</span></div>
+    <article class="sheet" v-if="bodySects.length">
+      <div class="sheet-inner">
+        <section class="doc-sec" v-for="(sec, si) in bodySects" :key="'b' + si">
+          <h3 v-if="sec.title">{{ sec.title }}</h3>
+          <div class="prose" :class="{ 'prose-metrics': sec.isMetrics }">
+            <template v-for="(l, i) in sec.lines" :key="i">
+              <template v-if="l.type === 'p'">
+                <div v-if="sec.isMetrics" class="metric-line">
+                  <span class="metric-seg" v-for="(seg, j) in metricSegs(l)" :key="j"><template v-for="(p, k) in seg.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></span>
+                </div>
+                <p v-else-if="l.indented" class="doc-note"><template v-for="(p, k) in l.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+                <p v-else class="doc-p"><template v-for="(p, k) in l.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+              </template>
+              <div v-else-if="l.type === 'li'" class="doc-li" :class="{ plain: l.marker === 'dot', rule: l.marker !== 'dot' }">
+                <span v-if="l.marker === 'dot'" class="li-dot" aria-hidden="true"></span>
+                <p><template v-for="(p, k) in l.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+              </div>
+            </template>
+          </div>
+        </section>
+      </div>
+    </article>
+    <div v-else class="tile empty-tile"><p class="empty-title">这一天还没有复盘正文</p><p class="empty-text">可切换其他交易日查看，或稍后刷新重试。</p></div>
+  </section>
+
+  <section class="block" id="watch" v-if="watchView.length" aria-labelledby="watch-title">
+    <div class="section-head"><h2 id="watch-title">观察名单</h2><span class="section-meta">兑现核对与次日观察</span></div>
+    <div class="watch-stack">
+      <section class="tile obs-tile" v-for="(w, wi) in watchView" :key="wi" :class="'obs-' + w.kind">
+        <div class="tile-head"><h3 class="tile-title">{{ w.main }}</h3><span class="tile-meta">{{ w.sub }}</span></div>
+        <template v-if="w.kind === 'result'">
+          <div class="result-list">
+            <div class="result-row" v-for="(row, ri) in w.rows" :key="ri" :class="row.kind">
+              <template v-if="row.kind === 'summary'">
+                <span class="result-label">{{ row.label }}</span>
+                <p><template v-for="(p, k) in row.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+              </template>
+              <template v-else>
+                <span class="result-dot" aria-hidden="true"></span>
+                <p><template v-for="(p, k) in row.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+              </template>
+            </div>
+          </div>
+        </template>
+        <template v-else-if="w.kind === 'note'">
+          <div class="obs-note">
+            <p v-for="(n, ni) in w.notes" :key="ni"><template v-for="(p, k) in n.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+          </div>
+        </template>
+        <template v-else>
+          <div class="obs-preamble" v-if="w.preamble && w.preamble.length">
+            <p v-for="(pre, pi) in w.preamble" :key="pi"><template v-for="(p, k) in pre.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+          </div>
+          <div class="obs-list" :class="{ 'obs-cols': w.stocks.length > 1 }">
+            <article class="stock" v-for="(s, si) in w.stocks" :key="si">
+              <div class="stock-head">
+                <h4 class="stock-name" :class="{ codeonly: !s.name }">{{ s.name || s.code }}<span v-if="s.name && s.code" class="stock-code">{{ s.code }}</span></h4>
+                <div class="stock-tags" v-if="s.tags.length">
+                  <span class="tag" v-for="(tag, ti) in s.tags" :key="ti" :class="tag.tone ? 'tone-' + tag.tone : ''"><template v-for="(p, k) in tag.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></span>
+                </div>
+              </div>
+              <div class="stock-details" v-if="s.details.length">
+                <div class="stock-detail" v-for="(d, di) in s.details" :key="di">
+                  <span class="detail-label" v-if="d.label">{{ d.label }}</span>
+                  <p><template v-for="(p, k) in d.parts" :key="k"><span :class="p.cls">{{ p.t }}</span></template></p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </template>
+      </section>
+    </div>
+  </section>
+
+  <section class="block" id="notes" aria-labelledby="notes-title">
+    <div class="section-head"><h2 id="notes-title">说明</h2></div>
+    <div class="notes-stack">
+      <section class="tile notes-tile" aria-label="口径与边界">
+        <div class="tile-head"><h3 class="tile-title">口径与边界</h3></div>
+        <ul class="notes-list">
+          <li v-for="(n, i) in generalNotes" :key="'g' + i">{{ n }}</li>
+        </ul>
+        <template v-if="reportNotes.length">
+          <h4 class="notes-sub">当日复盘口径</h4>
+          <ul class="notes-list">
+            <li v-for="(l, i) in reportNotes" :key="'r' + i"><template v-for="(p, j) in l.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></li>
+          </ul>
+        </template>
+      </section>
+      <section class="tile acct-tile" v-if="acctView" aria-label="模拟账户">
+        <div class="tile-head"><h3 class="tile-title">{{ acctView.main }}</h3><span class="tile-meta" v-if="acctView.sub">{{ acctView.sub }}</span></div>
+        <div class="acct-rows">
+          <template v-for="(l, i) in acctView.lines" :key="i">
+            <div v-if="l.type === 'li'" class="acct-row li"><span class="acct-dot" aria-hidden="true"></span><p><template v-for="(p, j) in l.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></p></div>
+            <p v-else class="acct-row" :class="{ indent: l.indented }"><template v-for="(p, j) in l.parts" :key="j"><span :class="p.cls">{{ p.t }}</span></template></p>
+          </template>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-brand"><span class="foot-mark">yal</span><span>盘后复盘</span></div>
+    <p class="foot-note">数据上次更新 {{ builtText }} · 每交易日 15:30 更新，非实时行情 · 复盘辅助，不构成投资建议</p>
+    <a class="foot-link" href="/home.html">返回首页</a>
+  </div>
+</footer>
+</template>
+
+<div v-if="err" class="state">
+  <div class="state-inner">
+    <p class="state-title">复盘数据暂时没有载入</p>
+    <p class="state-text">{{ err }}</p>
+    <button class="btn-primary" type="button" @click="doReload">重新加载</button>
+  </div>
+</div>
+<div v-else-if="!data" class="state state-loading">
+  <div class="state-inner">
+    <p class="state-title">正在整理今日复盘</p>
+    <p class="state-text">读取收盘数据…</p>
+    <div class="state-bar" aria-hidden="true"><span></span></div>
+  </div>
+</div>
+</script>
+
 <script src="/vendor/vue.global.prod.js"></script>
-<script src="/app.js"></script>
+<script src="/review.js?v=20261230n"></script>
 </body>
 </html>

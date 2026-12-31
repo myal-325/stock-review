@@ -174,26 +174,91 @@ createApp({
     const data = ref(null);
     const err = ref('');
     const date = ref('');
+    const calOpen = ref(false);
+    const calYM = ref('');
     const win = reactive({ idx: 5, gap: 5, etf: 5 });
     const efreq = ref('daily');
     const eview = ref('group');  // 只保留分组视图（单只数据源不可靠）
 
+    const sectors = ref(null);
+    async function grab(urls) {
+      let last = null;
+      for (const u of urls) {
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return await r.json();
+        } catch (e) { last = e; }
+      }
+      throw last || new Error('no endpoint');
+    }
     onMounted(async () => {
       try {
-        const r = await fetch('/api/data', { cache: 'no-store' });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        data.value = await r.json();
+        data.value = await grab(['/api/data', 'data/webdata.json']);
         date.value = data.value.asof;
+        const deep = new URLSearchParams(location.search).get('date');
+        if (deep && (data.value.dates || []).includes(deep)) date.value = deep;
       } catch (e) {
         err.value = '数据加载失败：' + e.message;
       }
+      try { sectors.value = await grab(['/api/sectors', 'data/sectors.json']); } catch (e) { sectors.value = null; }
     });
 
     const charts = computed(() => (data.value && data.value.charts) || {});
+    const dateList = computed(() => (data.value && data.value.dates) || []);
+    const calMonth = computed(() => {
+      const base = calYM.value || (date.value || '').slice(0, 7) || (dateList.value[0] || '').slice(0, 7);
+      return base;
+    });
+    const calCells = computed(() => {
+      const has = new Set(dateList.value);
+      const ym = calMonth.value;
+      if (!/^\d{4}-\d{2}$/.test(ym)) return [];
+      const [y, m] = ym.split('-').map(Number);
+      const first = new Date(y, m - 1, 1);
+      const lead = (first.getDay() + 6) % 7;          // 周一为一周首日
+      const days = new Date(y, m, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < lead; i++) cells.push({ key: 'b' + i, blank: true });
+      for (let d = 1; d <= days; d++) {
+        const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        cells.push({ key: iso, day: d, iso, has: has.has(iso), sel: iso === date.value, today: false });
+      }
+      return cells;
+    });
+    const calTitle = computed(() => {
+      const ym = calMonth.value; if (!ym) return '';
+      const [y, m] = ym.split('-');
+      return `${y} 年 ${Number(m)} 月`;
+    });
+    function calShift(n) {
+      const [y, m] = calMonth.value.split('-').map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      calYM.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+    function calToggle() {
+      if (!calOpen.value) calYM.value = (date.value || '').slice(0, 7);
+      calOpen.value = !calOpen.value;
+    }
+    function calPick(c) {
+      if (!c || c.blank || !c.has) return;
+      date.value = c.iso;
+      calOpen.value = false;
+    }
+    function calClickAway() { calOpen.value = false; }
+
     const cardText = computed(() => (data.value && data.value.cards && data.value.cards[date.value]) || '');
+    const daySnap = computed(() => {
+      const h = data.value && data.value.hist;
+      return (h && h.byDate && h.byDate[date.value]) || null;
+    });
+    const isHist = computed(() => !!(daySnap.value && date.value !== (data.value && data.value.asof)));
+    const histSnap = computed(() => (isHist.value ? daySnap.value : null));
 
     const tiles = computed(() => {
-      const t = (data.value && data.value.tiles) || [];
+      const t = (histSnap.value && histSnap.value.tiles && histSnap.value.tiles.length)
+        ? histSnap.value.tiles
+        : ((data.value && data.value.tiles) || []);
       const by = Object.fromEntries(t.map((x) => [x.code, x]));
       const one = (code, label) => {
         const x = by[code] || {};
@@ -206,7 +271,7 @@ createApp({
       ];
     });
 
-    const breadth = computed(() => (data.value && data.value.breadth) || {});
+    const breadth = computed(() => (histSnap.value && histSnap.value.breadth) || (data.value && data.value.breadth) || {});
     const verdict = computed(() => {
       const m = /判定[：:]\s*([^\n｜|（(]+)/.exec(cardText.value);
       const word = m ? m[1].trim() : '';
@@ -278,12 +343,23 @@ createApp({
       out.push(cur);
       return out
         .filter((x) => x.title || x.lines.some((l) => l.type !== 'gap'))
-        .map((x) => ({ title: /^【.*】$/.test(x.title) ? '' : x.title, lines: x.lines }));
+        .map((x) => {
+          let a = 0, b = x.lines.length;
+          while (a < b && x.lines[a].type === 'gap') a++;
+          while (b > a && x.lines[b - 1].type === 'gap') b--;
+          const lines = x.lines.slice(a, b);
+          return {
+            title: /^【.*】$/.test(x.title) ? '' : x.title,
+            lines,
+            text: lines.map((l) => (l.parts || []).map((p) => p.t).join('')).join('').replace(/[\s\u3000]/g, ''),
+          };
+        });
     });
     const obsSects = computed(() => docSects.value
       .filter((x) => /观察名单/.test(x.title))
       .map((x) => ({ ...x, blocks: groupStocks(x.lines) })));
-    const bodySects = computed(() => docSects.value.filter((x) => !/观察名单/.test(x.title) && !/模拟账户|模拟仓|模拟盘/.test(x.title)));
+    const bodySects = computed(() => docSects.value.filter((x) =>
+      !/观察名单/.test(x.title) && !/模拟账户|模拟仓|模拟盘/.test(x.title) && (x.text || '').length > 3));
     const railRows = computed(() => {
       const b = breadth.value;
       return [
@@ -299,25 +375,191 @@ createApp({
     };
     const long = (label, val) => label + ' ' + (val == null ? '—' : fmtN(val, 2));
 
-    return { data, err, date, win, zoom, efreq, eview, efreqGap, tiles, breadth, charts, idxSeries, idxDates,
-             gapSeries, gapDates, etfSeries, etfDates, etfTotal, etfLegend, etfMode, doc, docSects, obsSects, bodySects, railRows, verdict, fmtN, fmtPct, cls, long };
+    /* ---------- 工作台：概览指标 ---------- */
+    const temp = computed(() => {
+      const b = breadth.value;
+      const tot = (b.up || 0) + (b.down || 0) + (b.flat || 0);
+      if (!tot) return null;
+      return Math.round((b.up || 0) / tot * 100);
+    });
+    const tempWord = computed(() => {
+      const t = temp.value;
+      if (t == null) return '—';
+      if (t >= 60) return '强势';
+      if (t >= 45) return '中性偏强';
+      if (t >= 30) return '中性偏弱';
+      if (t >= 15) return '弱势';
+      return '极弱';
+    });
+    const tempColor = computed(() => {
+      const t = temp.value || 0;
+      if (t >= 50) return 'var(--up)';
+      if (t >= 30) return 'var(--gold)';
+      return 'var(--down)';
+    });
+    const gaugeArc = computed(() => {
+      const t = Math.max(0, Math.min(100, temp.value == null ? 0 : temp.value));
+      const C = Math.PI * 72;
+      return { C, fill: C * t / 100 };
+    });
+    const gaugeTicks = computed(() =>
+      Array.from({ length: 11 }, (_, i) => {
+        const a = (180 - i * 18) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+        return { x1: 90 + c * 62, y1: 96 - sn * 62, x2: 90 + c * 70, y2: 96 - sn * 70 };
+      })
+    );
+    const gaugeNeedle = computed(() => {
+      const t = Math.max(0, Math.min(100, temp.value == null ? 0 : temp.value));
+      const a = (180 - t * 1.8) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      return { x1: 90, y1: 96, x2: 90 + c * 34, y2: 96 - sn * 34 };
+    });
+    const donut = computed(() => {
+      const b = breadth.value;
+      const up = b.up || 0, dn = b.down || 0, fl = b.flat || 0;
+      const tot = up + dn + fl || 1;
+      const R = 62, C = 2 * Math.PI * R;
+      return { R, C, upLen: C * up / tot, dnLen: C * dn / tot, flLen: C * fl / tot,
+               upPct: up / tot * 100, dnPct: dn / tot * 100, flPct: fl / tot * 100 };
+    });
+    const sectorsData = computed(() => {
+      const x = sectors.value;
+      if (!x) return null;
+      const norm = (arr) => (arr || []).map((it) => ({ ...it }));
+      const top = norm(x.top), bot = norm(x.bottom);
+      const maxAbs = Math.max(1, ...[...top, ...bot].map((it) => Math.abs(it.chg || 0)));
+      for (const it of top) it.w = Math.abs(it.chg || 0) / maxAbs * 100;
+      for (const it of bot) it.w = Math.abs(it.chg || 0) / maxAbs * 100;
+      return { ...x, top, bot };
+    });
+    const navItems = [
+      { grp: '总览' },
+      { id: 'ov', label: '今日概览', sub: '市场全景' },
+      { grp: '分析链路' },
+      { id: 'review', label: '盘后复盘', sub: '当日判定' },
+      { id: 'watch', label: '观察名单', sub: '连板梯队' },
+      { id: 'etf', label: '国家队', sub: 'ETF 持仓' },
+      { id: 'gap', label: '护盘裂口', sub: '指数 − 个股' },
+      { id: 'note', label: '口径说明', sub: '数据与边界' },
+    ];
+    const navActive = ref('ov');
+    const goTo = (id) => {
+      navActive.value = id;
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const onScroll = () => {
+      let cur = navItems[0].id;
+      for (const n of navItems) {
+        const el = document.getElementById(n.id);
+        if (el && el.getBoundingClientRect().top <= 130) cur = n.id;
+      }
+      navActive.value = cur;
+    };
+    const doReload = () => location.reload();
+    const briefText = computed(() => {
+      const b = breadth.value;
+      const L = [];
+      L.push('# 盘后早报 · ' + (data.value.asof || ''));
+      L.push('');
+      for (const t of tiles.value) L.push('- ' + (t.label || t.name) + '：' + (t.price == null ? '无数据' : fmtN(t.price)) + '（' + (t.chg == null ? '无数据' : fmtPct(t.chg)) + '）');
+      L.push('');
+      L.push('- 涨 / 跌 / 平：' + b.up + ' / ' + b.down + ' / ' + b.flat + '，个股中位 ' + fmtPct(b.median));
+      L.push('- 涨停 / 跌停 / 炸板：' + b.lu + ' / ' + b.ld + ' / ' + b.broken + '，晋级率 ' + fmtN(b.promote, 2) + '，最高 ' + b.max_board + ' 板');
+      L.push('- 两市成交：' + fmtN(b.amount_yi, 0) + ' 亿；护盘裂口 ' + (gapLast.value == null ? '—' : fmtN(gapLast.value, 2) + 'pp'));
+      L.push('- 市场温度：' + temp.value + ' / 100（' + tempWord.value + '）');
+      L.push('');
+      L.push('## 复盘');
+      L.push(cardText.value);
+      return L.join('\n');
+    });
+    const exportBrief = () => {
+      const blob = new Blob([briefText.value], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '早报_' + (data.value.asof || '') + '.md';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    };
+    onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }));
+
+    return { date, dateList, calOpen, calMonth, calTitle, calCells, calShift, calToggle, calPick, calClickAway,
+      data, err, date, win, zoom, efreq, eview, efreqGap, tiles, breadth, charts, idxSeries, idxDates,
+             gapSeries, gapDates, etfSeries, etfDates, etfTotal, etfLegend, etfMode, doc, docSects, obsSects, bodySects, railRows, verdict, fmtN, fmtPct, cls, long,
+             sectors, sectorsData, temp, tempWord, tempColor, gaugeArc, gaugeTicks, gaugeNeedle, donut, navItems, navActive, goTo,
+             isHist, doReload, exportBrief };
   },
   template: `
 <div v-if="err" class="boot">{{ err }}</div>
 <template v-else-if="data">
-  <div class="topbar">
-    <div class="brand">盘后看板<span class="dot">·</span><span class="phase">盘后</span>
-      <span class="hd-sub">{{ data.asof }} · 数据构建 {{ data.built.slice(5,16) }}</span>
-    </div>
-    <div class="topright">
-      <span class="cnote">复盘口径 · 无实时行情</span>
-      <span class="chip state" v-if="verdict">{{ verdict }}</span>
-    </div>
-  </div>
+  <div class="shell">
+    <aside class="side">
+      <div class="sdcap">盘后看板</div>
+      <div class="sdbrand">股市分析工作台</div>
+      <div class="sdsub">A股情绪周期 · {{ data.asof }}</div>
+      <nav class="sdnav">
+        <template v-for="(n, ni) in navItems" :key="'nv'+ni">
+          <div v-if="n.grp" class="sdlb">{{ n.grp }}</div>
+          <button v-else class="sdi" :class="{ on: navActive === n.id }" @click="goTo(n.id)">
+            <span class="sddot"></span>
+            <span class="sdl"><span class="sdname">{{ n.label }}</span><span class="sdhint">{{ n.sub }}</span></span>
+          </button>
+        </template>
+      </nav>
+      <div class="sdfoot"><div>复盘口径 · 无实时行情</div><div>构建 {{ data.built.slice(5, 16) }}</div></div>
+    </aside>
+    <div class="content">
+      <header class="tb">
+        <div class="tbl">
+          <div class="tbdate">交易日<span class="tbsep">·</span>
+            <div class="calwrap">
+              <button class="calbtn" :class="{on:calOpen}" @click.stop="calToggle()">
+                <span class="calico" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="#7b8494" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg></span>{{ date }}<span class="calcaret">▾</span>
+              </button>
+              <div class="calpop" v-if="calOpen" @click.stop>
+                <div class="calhd">
+                  <button class="calnav" @click="calShift(-1)">‹</button>
+                  <b>{{ calTitle }}</b>
+                  <button class="calnav" @click="calShift(1)">›</button>
+                </div>
+                <div class="calwk"><span v-for="w in ['一','二','三','四','五','六','日']" :key="w">{{ w }}</span></div>
+                <div class="calgrid">
+                  <button v-for="c in calCells" :key="c.key" class="cald"
+                          :class="{ blank: c.blank, has: c.has, sel: c.sel }"
+                          :disabled="!!c.blank || !c.has" @click="calPick(c)">
+                    <template v-if="!c.blank">{{ c.day }}</template>
+                  </button>
+                </div>
+                <div class="calfoot">有数据的交易日共 {{ dateList.length }} 天</div>
+              </div>
+            </div>
+          </div>
+          <div class="calmask" v-if="calOpen" @click="calClickAway"></div>
+          <span class="tbtag">市场温度 {{ temp }} · {{ tempWord }}</span>
+          <span class="tbsrc">收盘数据 · 复盘用 · 非投资建议</span>
+        </div>
+        <div class="tbr">
+          <span class="tbchips">
+            <span class="tchip">判定 <b>{{ verdict || '—' }}</b></span>
+            <span class="tchip">裂口 <b>{{ railRows[0][1] }}</b></span>
+            <span class="tchip">最高 <b>{{ railRows[1][1] }}</b></span>
+            <span class="tchip">晋级 <b>{{ railRows[2][1] }}</b></span>
+          </span>
+          <button class="tbtn" @click="exportBrief">导出早报</button>
+          <button class="tbtn primary" @click="doReload">刷新数据</button>
+        </div>
+      </header>
 
-  <div class="wb">
-    <div class="main">
-      <div class="secttl"><h2>今日大盘</h2></div>
+      <section id="ov" class="ovhd">
+        <div>
+          <h1>{{ isHist ? date + ' · 历史快照' : '今日概览 · 市场全景看板' }}</h1>
+          <p v-if="!isHist">收盘后自动汇总：市场温度、涨跌分布、涨跌停结构、板块强弱与成交，一屏看全。</p>
+          <p v-else>该日大盘概览取自当日日卡快照（日卡口径）；图表与板块仍为 {{ data.asof }} 口径。</p>
+        </div>
+        <span class="ovbadge" :class="{ hist: isHist }">{{ isHist ? '历史快照 · 日卡口径' : '真实收盘数据' }}</span>
+      </section>
+
       <div class="mkt">
         <div v-for="(t,i) in tiles" :key="i" class="mt">
           <div class="mk">{{ t.label }}</div>
@@ -339,48 +581,87 @@ createApp({
           <div class="mnote" v-if="breadth.prev_day">前一日 {{ breadth.prev_day }}</div></div>
       </div>
 
-      <div class="two" style="margin-top:12px">
-        <section class="card etfsec">
-          <div class="chead">
-            <h2>国家队持仓<span class="htot" v-if="etfTotal">{{ fmtN(etfTotal,0) }} 亿</span>
-              <i class="info" data-tip="四宽基（沪深300 / 上证50 / 中证500 / 中证1000）场内 ETF 规模合计，单位亿元。规模按基金季报净资产、用对应指数涨跌推算到每日，所以曲线是阶梯 + 日频波动。">i</i>
-            </h2>
-            <div class="cctl">
-              <div class="seg"><button v-for="f in ['daily','month','quarter']" :key="f" :class="{on:efreq===f}" @click="efreq=f">{{ {daily:'日',month:'月',quarter:'季'}[f] }}</button></div>
-              <div class="zctl"><button @click="zoom('etf','in')">＋</button><button @click="zoom('etf','out')">－</button></div>
-            </div>
+      <div class="ov3">
+        <section class="card ovcard">
+          <div class="chead"><h2>市场温度</h2><span class="cnote">上涨家数占比</span></div>
+          <div class="gauge">
+            <svg viewBox="0 0 180 108" class="gg" aria-hidden="true">
+              <path d="M18 96 A72 72 0 0 1 162 96" class="gtrack"/>
+              <path d="M18 96 A72 72 0 0 1 162 96" class="gfill" :style="{ strokeDasharray: gaugeArc.C, strokeDashoffset: gaugeArc.C - gaugeArc.fill }" :stroke="tempColor"/>
+              <line v-for="(t,i) in gaugeTicks" :key="'tk'+i" :x1="t.x1" :y1="t.y1" :x2="t.x2" :y2="t.y2" class="gtk"/>
+              <line :x1="gaugeNeedle.x1" :y1="gaugeNeedle.y1" :x2="gaugeNeedle.x2" :y2="gaugeNeedle.y2" class="gneedle"/>
+              <circle cx="90" cy="96" r="3.6" class="gdot"/>
+            </svg>
+            <div class="gnum"><b :style="{ color: tempColor }">{{ temp }}</b><span>/ 100 · {{ tempWord }}</span></div>
           </div>
-          <div class="elegend">
-            <span v-for="(s,i) in etfLegend" :key="i" class="elast">
-              <i :style="{background:s.color}"></i>{{ s.name }}<b :class="cls(s.val)" style="margin-left:5px">{{ s.val==null?'—':(etfMode==='pct'?fmtPct(s.val):fmtN(s.val,0)+' 亿') }}</b>
-            </span>
-          </div>
-          <line-chart :dates="etfDates" :series="etfSeries" :win="win.etf" :mode="etfMode" :height="230"/>
         </section>
-
-        <section class="card gapsec">
-          <div class="chead">
-            <h2>护盘裂口
-              <i class="info" data-tip="沪深300 当日涨跌 % 减去全市场个股涨跌中位数（pp）。为正说明指数被权重股托住、个股更弱；为负说明个股强于指数。数值越大，护盘痕迹越重。">i</i>
-            </h2>
-            <div class="cctl">
-              <div class="seg"><button v-for="f in ['daily','month','quarter']" :key="f" :class="{on:efreqGap===f}" @click="efreqGap=f">{{ {daily:'日',month:'月',quarter:'季'}[f] }}</button></div>
-              <div class="zctl"><button @click="zoom('gap','in')">＋</button><button @click="zoom('gap','out')">－</button></div>
-            </div>
+        <section class="card ovcard">
+          <div class="chead"><h2>涨跌分布</h2><span class="cnote">上涨家数</span></div>
+          <div class="donut">
+            <svg viewBox="0 0 160 160" class="dg" aria-hidden="true">
+              <g transform="rotate(-90 80 80)">
+                <circle cx="80" cy="80" :r="donut.R" class="dtrack"/>
+                <circle cx="80" cy="80" :r="donut.R" class="dseg up" :stroke-dasharray="donut.upLen + ' ' + donut.C" stroke-dashoffset="0"/>
+                <circle cx="80" cy="80" :r="donut.R" class="dseg down" :stroke-dasharray="donut.dnLen + ' ' + donut.C" :stroke-dashoffset="-donut.upLen"/>
+                <circle cx="80" cy="80" :r="donut.R" class="dseg flat" :stroke-dasharray="donut.flLen + ' ' + donut.C" :stroke-dashoffset="-(donut.upLen + donut.dnLen)"/>
+              </g>
+            </svg>
+            <div class="dnum"><b>{{ breadth.up == null ? '—' : breadth.up }}</b><span>上涨家数</span></div>
           </div>
-          <div class="elegend"><span class="elast"><i style="background:#d13a30"></i>护盘裂口（pp）</span></div>
-          <line-chart :dates="gapDates" :series="gapSeries" :win="win.gap" mode="raw" :height="230"/>
+          <div class="dleg">
+            <span><i class="k up"></i>上涨 {{ breadth.up ?? '—' }} 家 · {{ fmtN(donut.upPct,1) }}%</span>
+            <span><i class="k down"></i>下跌 {{ breadth.down ?? '—' }} 家 · {{ fmtN(donut.dnPct,1) }}%</span>
+            <span><i class="k flat"></i>平盘 {{ breadth.flat ?? '—' }} 家 · {{ fmtN(donut.flPct,1) }}%</span>
+          </div>
+        </section>
+        <section class="card ovcard">
+          <div class="chead"><h2>涨停 / 跌停</h2><span class="cnote">结构</span></div>
+          <div class="lu">
+            <div class="lucol"><span class="luk up">▲</span><b class="up">{{ breadth.lu ?? '—' }}</b><span class="lul">涨停</span></div>
+            <div class="lucol"><span class="luk down">▼</span><b class="down">{{ breadth.ld ?? '—' }}</b><span class="lul">跌停</span></div>
+          </div>
+          <div class="lumeta">
+            <div><span>炸板</span><b>{{ breadth.broken ?? '—' }}</b></div>
+            <div><span>晋级率</span><b>{{ fmtN(breadth.promote, 2) }}</b></div>
+            <div><span>最高板</span><b>{{ breadth.max_board ?? '—' }}</b></div>
+            <div><span>成交</span><b>{{ breadth.amount_yi ? fmtN(breadth.amount_yi,0) + ' 亿' : '—' }}</b></div>
+          </div>
         </section>
       </div>
 
-      <div class="secttl"><h2>{{ date }} 盘后复盘</h2><span class="cnote">同花顺 / 本地双口径</span></div>
+      <div class="sbl">
+        <section class="card sbc">
+          <div class="chead"><h2>板块涨幅榜</h2><span class="cnote">{{ sectorsData ? sectorsData.close_date + ' · ' + sectorsData.n + ' 个行业' : '无数据' }}</span></div>
+          <template v-if="sectorsData">
+            <div class="sbrow" v-for="x in sectorsData.top.slice(0,6)" :key="x.code">
+              <span class="sbn">{{ x.name }}</span>
+              <span class="sbbar"><i :class="x.chg >= 0 ? 'up' : 'flat'" :style="{ width: x.w + '%' }"></i></span>
+              <b class="up">{{ fmtPct(x.chg) }}<span class="sb5" v-if="x.chg5 !== null && x.chg5 !== undefined" :title="'5日 ' + fmtPct(x.chg5) + (x.ex5 !== null && x.ex5 !== undefined ? ' · 超额 ' + fmtPct(x.ex5) : '')">5日 {{ fmtPct(x.chg5) }}</span></b>
+            </div>
+          </template>
+          <div v-else class="nodata">无数据 · 需生成 data/sectors.json</div>
+        </section>
+        <section class="card sbc">
+          <div class="chead"><h2>板块跌幅榜</h2><span class="cnote">收盘口径</span></div>
+          <template v-if="sectorsData">
+            <div class="sbrow" v-for="x in sectorsData.bot.slice(0,6)" :key="x.code">
+              <span class="sbn">{{ x.name }}</span>
+              <span class="sbbar"><i class="down" :style="{ width: x.w + '%' }"></i></span>
+              <b class="down">{{ fmtPct(x.chg) }}<span class="sb5" v-if="x.chg5 !== null && x.chg5 !== undefined" :title="'5日 ' + fmtPct(x.chg5) + (x.ex5 !== null && x.ex5 !== undefined ? ' · 超额 ' + fmtPct(x.ex5) : '')">5日 {{ fmtPct(x.chg5) }}</span></b>
+            </div>
+          </template>
+          <div v-else class="nodata">无数据</div>
+        </section>
+      </div>
+
+      <div class="secttl" id="review"><h2>{{ date }} 盘后复盘</h2><span class="cnote">同花顺 / 本地双口径</span></div>
       <div class="sects">
         <template v-for="(sec,si) in bodySects" :key="'b'+si">
           <section class="sect">
             <h3 v-if="sec.title">{{ sec.title }}</h3>
             <div class="doc">
               <template v-for="(l,i) in sec.lines" :key="i">
-                <span v-if="l.type==='gap'">&nbsp;</span>
+                <span v-if="l.type==='gap'" class="gap"></span>
                 <span v-else-if="l.type==='h'" class="h">{{ l.parts.map(p=>p.t).join('') }}</span>
                 <span v-else :class="l.type==='li'?'li':'p'"><span v-for="(p,j) in l.parts" :key="j" :class="p.cls">{{ p.t }}</span></span>
               </template>
@@ -388,7 +669,7 @@ createApp({
           </section>
         </template>
 
-        <div class="grid2" v-if="obsSects.length">
+        <div class="grid2" id="watch" v-if="obsSects.length">
           <section class="sect" v-for="(sec,si) in obsSects" :key="'o'+si">
             <h3>{{ sec.title }}</h3>
             <div class="doc">
@@ -408,16 +689,53 @@ createApp({
           </section>
         </div>
       </div>
-    </div>
 
-    <aside class="rail">
-      <section class="card railcard">
-        <div class="selwrap"><select v-model="date">
-          <option v-for="d in data.dates" :key="d" :value="d">{{ d }}</option>
-        </select></div>
-        <div class="rl" v-for="(r,i) in railRows" :key="i"><span>{{ r[0] }}</span><b>{{ r[1] }}</b></div>
+      <div class="secttl" id="note"><h2>口径与说明</h2><span class="cnote">数据与边界</span></div>
+      <section class="card note">
+        <ul class="notel">
+          <li>数据：腾讯行情快照（收盘）＋同花顺口径的涨停/跌停/炸板/连板梯队；收盘后构建，非实时。</li>
+          <li>市场温度＝上涨家数 ÷（涨＋跌＋平）×100，只作读数，不作买卖信号。</li>
+          <li>板块涨跌榜来自新浪行业（49 个一级行业）当日收盘，历史日不可回溯。</li>
+          <li>护盘裂口＝沪深300 涨跌% − 个股中位涨跌%，数值越大说明权重护盘越明显。</li>
+          <li>复盘文字为当日自动生成：含判定（杀跌/修复/分化/缩量）与三条纪律，回填命中率按档位设 10 日样本门槛。</li>
+        </ul>
       </section>
-    </aside>
+
+      <div class="two" style="margin-top:12px">
+        <section class="card etfsec" id="etf">
+          <div class="chead">
+            <h2>国家队持仓<span class="htot" v-if="etfTotal">{{ fmtN(etfTotal,0) }} 亿</span>
+              <i class="info" data-tip="四宽基（沪深300 / 上证50 / 中证500 / 中证1000）场内 ETF 规模合计，单位亿元。规模按基金季报净资产、用对应指数涨跌推算到每日，所以曲线是阶梯 + 日频波动。">i</i>
+            </h2>
+            <div class="cctl">
+              <div class="seg"><button v-for="f in ['daily','month','quarter']" :key="f" :class="{on:efreq===f}" @click="efreq=f">{{ {daily:'日',month:'月',quarter:'季'}[f] }}</button></div>
+              <div class="zctl"><button @click="zoom('etf','in')">＋</button><button @click="zoom('etf','out')">－</button></div>
+            </div>
+          </div>
+          <div class="elegend">
+            <span v-for="(s,i) in etfLegend" :key="i" class="elast">
+              <i :style="{background:s.color}"></i>{{ s.name }}<b :class="cls(s.val)" style="margin-left:5px">{{ s.val==null?'—':(etfMode==='pct'?fmtPct(s.val):fmtN(s.val,0)+' 亿') }}</b>
+            </span>
+          </div>
+          <line-chart :dates="etfDates" :series="etfSeries" :win="win.etf" :mode="etfMode" :height="230"/>
+        </section>
+
+        <section class="card gapsec" id="gap">
+          <div class="chead">
+            <h2>护盘裂口
+              <i class="info" data-tip="沪深300 当日涨跌 % 减去全市场个股涨跌中位数（pp）。为正说明指数被权重股托住、个股更弱；为负说明个股强于指数。数值越大，护盘痕迹越重。">i</i>
+            </h2>
+            <div class="cctl">
+              <div class="seg"><button v-for="f in ['daily','month','quarter']" :key="f" :class="{on:efreqGap===f}" @click="efreqGap=f">{{ {daily:'日',month:'月',quarter:'季'}[f] }}</button></div>
+              <div class="zctl"><button @click="zoom('gap','in')">＋</button><button @click="zoom('gap','out')">－</button></div>
+            </div>
+          </div>
+          <div class="elegend"><span class="elast"><i style="background:#d13a30"></i>护盘裂口（pp）</span></div>
+          <line-chart :dates="gapDates" :series="gapSeries" :win="win.gap" mode="raw" :height="230"/>
+        </section>
+      </div>
+
+    </div>
   </div>
 </template>`,
 }).mount('#app');

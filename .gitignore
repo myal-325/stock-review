@@ -1,12 +1,13 @@
-# 生成物 / 缓存
-dashboard/out/
-dashboard/data/index_daily.json
-dashboard/data/webdata.json
+# Python / Java 生成物与缓存
 __pycache__/
 *.pyc
 *.class
 .DS_Store
 Thumbs.db
 
-# GitHub Contents API 临时文件
-_put*.json
+# 服务器运行时文件（仅在服务器保留，不入库）
+*.bak
+*.bak-*
+*.log
+uploads/
+assets/music/

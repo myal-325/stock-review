@@ -1,0 +1,291 @@
+/* 首页：四角布局 + App 式视图切换；背景不模糊 */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#cbb8a4 url("assets/home/bg.jpg") center center / cover no-repeat fixed;
+  font-family:"HarmonySC","PixLatin",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:#fff;overflow:hidden;
+}
+
+/* 开场：背景对焦一次 */
+body::before{
+  content:'';position:fixed;inset:-8%;z-index:-1;
+  background:url("assets/home/bg.jpg") center center / cover no-repeat;
+  filter:blur(18px) saturate(106%);
+  animation:bgOut 1.1s ease-out both;pointer-events:none;
+}
+@keyframes bgOut{from{opacity:1}to{opacity:0}}
+
+.app{position:fixed;inset:0;display:flex;flex-direction:column}
+
+/* 顶栏：头像与按钮整体往中间收 */
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:clamp(22px,3.4vh,44px) clamp(30px,5vw,74px) 0;
+  animation:fadeIn .8s ease-out .05s both;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* 头像按钮：hover 时名字从头像后面滑出 */
+.who{
+  position:relative;display:flex;align-items:center;
+  appearance:none;border:0;background:transparent;padding:0;cursor:pointer;
+  color:inherit;font-family:inherit;
+}
+.who::after{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.6);
+  background:rgba(255,255,255,.1);
+  -webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);
+  opacity:0;transition:opacity .24s ease;
+}
+.who:hover::after,.who:focus-visible::after,.who.is-on::after{opacity:1}
+.avatar{
+  position:relative;z-index:2;
+  width:45px;height:45px;border-radius:50%;display:block;flex:0 0 auto;
+  background:url("assets/home/avatar.jpg") center/cover no-repeat;
+  border:1px solid rgba(255,255,255,.45);
+  box-shadow:0 3px 12px rgba(8,16,30,.26);
+  transition:transform .3s cubic-bezier(.16,1,.3,1),box-shadow .3s ease;
+}
+.who:hover .avatar{transform:scale(1.04);box-shadow:0 5px 16px rgba(8,16,30,.32)}
+.brandmk{
+  position:absolute;left:calc(100% + 10px);top:50%;z-index:1;padding-right:2px;
+  font-family:Georgia,"Times New Roman","Songti SC",serif;font-style:italic;
+  font-size:clamp(15px,1.4vw,19px);letter-spacing:.02em;white-space:nowrap;
+  text-shadow:0 2px 12px rgba(10,12,16,.55),0 1px 2px rgba(10,12,16,.45);
+  opacity:0;transform:translateY(-50%) translateX(-16px);
+  transition:opacity .26s ease,transform .42s cubic-bezier(.16,1,.3,1);
+  pointer-events:none;
+}
+.who:hover .brandmk,.who:focus-visible .brandmk{opacity:1;transform:translateY(-50%) translateX(0)}
+
+/* 导航：纯图标 + 悬停气泡 */
+.nav{display:flex;align-items:center;gap:6px}
+.iconbtn{
+  position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  appearance:none;cursor:pointer;color:rgba(238,243,249,.86);text-decoration:none;
+  background:transparent;border:1px solid transparent;font-family:inherit;
+  transition:color .24s ease,background .24s ease,border-color .24s ease,transform .3s cubic-bezier(.16,1,.3,1);
+}
+.iconbtn svg{width:23px;height:23px;display:block;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(8,16,30,.3))}
+.iconbtn:hover,.iconbtn:focus-visible{
+  color:#fff;transform:translateY(-2px);
+  background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.6);
+  -webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);
+}
+.iconbtn:active{transform:translateY(0) scale(.96)}
+.iconbtn.is-on{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.65)}
+.iconbtn .tt{
+  position:absolute;top:calc(100% + 9px);left:50%;
+  transform:translateX(-50%) translateY(-4px);
+  padding:4px 10px;border-radius:999px;white-space:nowrap;
+  font-size:11.5px;letter-spacing:.02em;color:#fff;
+  background:rgba(12,18,28,.62);
+  -webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%);
+  border:1px solid rgba(255,255,255,.24);box-shadow:0 6px 18px rgba(8,16,30,.22);
+  opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;
+}
+.iconbtn:hover .tt,.iconbtn:focus-visible .tt{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* 像素字体（Zpix 3.3.0） */
+/* 像素字体只管英文、数字和标点（中文交给鸿蒙） */
+@font-face{
+  font-family:"Zpix";src:url("/fonts/zpix.woff2") format("woff2");
+  font-display:swap;font-weight:400;font-style:normal;
+  unicode-range:U+0020-007E,U+00A0-00FF,U+2000-206F;
+}
+/* 同一份像素字体，另开一个「全字符」家族给首页那行用（中文也用像素） */
+@font-face{
+  font-family:"ZpixAll";src:url("/fonts/zpix.woff2") format("woff2");
+  font-display:swap;font-weight:400;font-style:normal;
+}
+/* 鸿蒙字体只管中文（不含英文/数字） */
+@font-face{
+  font-family:"HarmonySC";src:url("/fonts/harmonyos-sans-sc.woff2") format("woff2");
+  font-display:swap;font-weight:400;font-style:normal;
+  unicode-range:U+2E80-2EFF,U+3000-303F,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF;
+}
+
+/* 视图容器 */
+.views{position:relative;flex:1 1 auto;overflow:hidden}
+.view{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  padding:clamp(16px,3vw,40px);
+  /* 不用 opacity 过渡：卡片有 backdrop-filter，祖先透明度<1 时模糊会缺席，
+     看上去就是「先透一层再突然变玻璃」的闪。改成瞬时显隐 + 只动位移。 */
+  opacity:0;pointer-events:none;
+  transform:translateX(26px);
+  transition:transform .42s cubic-bezier(.22,1,.3,1);
+}
+.view.is-active{opacity:1;pointer-events:auto;transform:translateX(0)}
+.view.is-left{transform:translateX(-26px)}
+
+/* 基线：首页跟随打字机；博客/项目/设置/头像整体再往上一档 */
+.view[data-view="home"]{padding-top:30vh}
+.view[data-view="article"],.view[data-view="projects"],
+.view[data-view="settings"]{padding-top:calc(25vh - 72px)}
+/* 文章/设置：「网站建设中...」做成卡片，竖向与首页那行字对齐（hero 顶 346） */
+.view[data-view="article"],.view[data-view="settings"]{padding-top:calc(25vh + 31px)}
+/* 项目页标题再上移（竖心 ≈214），卡片位置不动 */
+.view[data-view="projects"] .vt{margin-top:-44px}
+.view[data-view="projects"] .cards{margin-top:44px}
+.view[data-view="about"]{padding-top:22vh}
+
+/* 首页视图：打字机 */
+.hero{
+  margin:0;display:flex;align-items:baseline;gap:1px;
+  font-family:"ZpixAll",ui-monospace,"Courier New",monospace;
+  font-size:clamp(20.7px,2.42vw,31px);letter-spacing:.02em;line-height:1.7;
+  color:#fff;text-shadow:0 3px 24px rgba(10,12,16,.6),0 1px 3px rgba(10,12,16,.5);
+  white-space:nowrap;
+  min-height:1.6em;
+}
+.tw{display:inline-block}
+.caret{
+  display:inline-block;width:1px;height:1.05em;background:rgba(255,255,255,.9);
+  transform:translateY(.14em);animation:blink 1.05s steps(1,end) infinite;
+}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.emo{display:inline-block;margin-left:.42em;font-size:.92em;line-height:1;
+  transform:translateY(.06em);filter:drop-shadow(0 2px 10px rgba(10,12,16,.5));
+  opacity:0;transition:opacity .16s ease}
+.emo.on{opacity:1;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(.06em)}50%{transform:translateY(-.14em)}}
+
+/* 头像视图 */
+.about{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.avatar-lg{
+  width:96px;height:96px;border-radius:50%;display:block;
+  background:url("assets/home/avatar.jpg") center/cover no-repeat;
+  border:2px solid rgba(255,255,255,.85);box-shadow:0 12px 34px rgba(8,16,30,.34);
+}
+.about-t{
+  margin-top:6px;font-family:Georgia,"Songti SC",serif;font-style:italic;
+  font-size:26px;letter-spacing:.02em;
+  text-shadow:0 4px 26px rgba(10,12,16,.55),0 1px 3px rgba(10,12,16,.45);
+}
+.about-v{font-size:12.5px;letter-spacing:.24em;opacity:.78}
+
+/* 文章/设置：建设中卡片 */
+.empty-card{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:210px;padding:15px 26px;border-radius:12px;
+  background:rgba(255,255,255,.16);
+  backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 26px rgba(6,10,18,.26);
+  font-family:"HarmonySC",system-ui,sans-serif;
+  font-size:20px;font-weight:700;letter-spacing:.08em;color:#fff;
+  text-shadow:0 1px 6px rgba(8,12,18,.5);
+}
+
+/* 博客：暂无 */
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.empty-k{font-size:11.5px;letter-spacing:.42em;text-transform:uppercase;opacity:.7}
+.empty-v{
+  font-family:Georgia,"Songti SC",serif;font-size:clamp(34px,4.4vw,52px);
+  letter-spacing:.18em;opacity:.92;
+  text-shadow:0 4px 30px rgba(10,12,16,.55),0 1px 3px rgba(10,12,16,.45);
+}
+
+/* 项目：卡片 */
+.cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:stretch}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:9px;
+  width:min(292px,84vw);padding:22px 24px 20px;border-radius:16px;
+  text-decoration:none;color:#fff;
+  background:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(18px) saturate(175%);backdrop-filter:blur(18px) saturate(175%);
+  border:1px solid rgba(255,255,255,.34);
+  box-shadow:0 14px 40px rgba(8,16,30,.22),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .34s cubic-bezier(.16,1,.3,1),background .28s ease,border-color .28s ease,box-shadow .34s ease;
+}
+.card:hover,.card:focus-visible{
+  transform:translateY(-4px);background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.7);
+  box-shadow:0 22px 54px rgba(8,16,30,.3),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.card-k{font-size:10.5px;letter-spacing:.34em;text-transform:uppercase;opacity:.92;text-shadow:0 1px 8px rgba(8,12,18,.45)}
+.card-t{font-size:19px;font-weight:600;letter-spacing:.02em;text-shadow:0 2px 14px rgba(8,12,18,.5)}
+.card-d{font-size:12.5px;line-height:1.65;opacity:1;text-shadow:0 1px 10px rgba(8,12,18,.45)}
+/* 卡片里分出「说明（GitHub 部分）」和「网页基础功能」两行 */
+.card-fn{font-size:11.5px;line-height:1.5;letter-spacing:.02em;opacity:.88;text-shadow:0 1px 8px rgba(8,12,18,.4)}
+.card-fn::before{content:'· ';opacity:.7}
+.card-go{margin-top:6px;display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.1em;opacity:1;text-shadow:0 1px 8px rgba(8,12,18,.45)}
+.card-go svg{width:14px;height:14px;display:block;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.card:hover .card-go svg{transform:translateX(4px)}
+
+/* 设置：与其它页同一套玻璃卡片 */
+.sheet{
+  width:min(520px,86vw);padding:26px 28px 22px;border-radius:16px;
+  background:rgba(255,255,255,.15);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.36);
+  box-shadow:0 18px 50px rgba(8,16,30,.24),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.sheet-t{margin:0;font-size:19px;font-weight:600;letter-spacing:.14em}
+.sheet-sub{margin:8px 0 16px;font-size:12px;line-height:1.6;opacity:.78}
+.row{display:flex;justify-content:space-between;gap:18px;padding:10px 0;border-top:1px solid rgba(255,255,255,.2)}
+.row:first-of-type{border-top:0}
+.row .k{font-size:12.5px;opacity:.72;letter-spacing:.06em}
+.row .v{font-size:12.5px;letter-spacing:.02em;text-align:right}
+
+
+/* 视图标题：桌面沿用原来小标签的观感 */
+.vt{
+  margin:0 0 2px;font-family:Georgia,"Songti SC",serif;
+  font-size:clamp(34px,4.4vw,52px);letter-spacing:.18em;line-height:1.15;
+  opacity:.92;text-align:center;color:#fff;
+  text-shadow:0 4px 30px rgba(10,12,16,.55),0 1px 3px rgba(10,12,16,.45);
+}
+
+/* 手机：图标落到底栏 */
+@media (max-width:640px){
+  body{background-position:72% 46%}
+  .top{padding:20px 22px 0}
+  .avatar{width:40px;height:40px}
+
+  /* 头像旁的 .myal 在手机上常驻显示 */
+  .brandmk{opacity:1;transform:translateY(-50%) translateX(0);transition:none}
+
+  /* 顶栏/底栏压在视图之上，否则 .view 全屏元素会把点击吃掉 */
+  .top{position:relative;z-index:10}
+  .views{position:relative;z-index:1}
+
+  /* 底栏：可点、压在最上层 */
+  .nav{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    z-index:8;gap:4px;padding:6px;border-radius:999px;pointer-events:auto;
+    background:rgba(12,18,28,.34);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 12px 34px rgba(8,16,30,.3);
+  }
+  .iconbtn{width:40px;height:40px}
+  .iconbtn .tt{display:none}
+
+  /* 四个页面：标题大且左对齐，内容自上而下 */
+  .view{padding:16px 20px 104px;align-items:stretch;justify-content:flex-start}
+  .view[data-view="home"]{align-items:center;justify-content:center;padding-top:32vh}
+  .view[data-view="about"],.view[data-view="article"],
+  .view[data-view="projects"],.view[data-view="settings"]{padding-top:15vh}
+
+  .vt{font-size:21px;font-weight:700;letter-spacing:0;opacity:1;text-align:left;margin:0 0 14px;text-shadow:0 2px 12px rgba(8,12,18,.45)}
+
+  .hero{white-space:normal;text-align:center;font-size:16.5px;line-height:1.8;max-width:19em}
+
+  .empty{align-items:flex-start;text-align:left;gap:4px}
+  .empty-v{font-size:22px;opacity:.92}
+
+  .about{align-items:flex-start;text-align:left;gap:14px}
+  .about-v{text-align:left;opacity:.92;text-shadow:0 1px 8px rgba(8,12,18,.5)}
+  /* 顶栏的 .myal 在手机常显，头像页里就不再重复一遍 */
+  .about-t{display:none}
+
+  /* 卡片：默认单列从上往下；内容多（>2 张）自动双列 */
+  .cards{display:grid;grid-template-columns:1fr;gap:12px;width:100%}
+  .cards.many{grid-template-columns:1fr 1fr;gap:10px}
+  .card{width:auto;padding:16px 18px}
+
+  .sheet{padding:22px 20px 18px}
+}

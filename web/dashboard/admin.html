@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>站点管理 · myal</title>
+<link rel="icon" href="/icons/favicon/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#f3f4f6; --card:#fff; --line:#e5e7eb; --ink:#111418; --dim:#6b7280;
+    --up:#c0392b; --ok:#0d8a4f; --r:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-variant-numeric:tabular-nums}
+  a{color:inherit}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.01em}
+  header .st{margin-left:auto;font-size:12px;color:var(--dim)}
+  header .st b{color:var(--ok)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+  .card+.card{margin-top:14px}
+  h2{font-size:13px;font-weight:650;margin:0 0 12px;letter-spacing:.02em}
+  input,textarea,button,select{font:inherit;color:inherit}
+  input[type=text],input[type=password],input[type=date],textarea{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fbfbfc;outline:none}
+  input:focus,textarea:focus{border-color:#9aa3af;background:#fff}
+  textarea{min-height:160px;resize:vertical;line-height:1.7}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1 1 200px}
+  .lbl{font-size:12px;color:var(--dim);margin:12px 0 6px}
+  button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px}
+  button:hover{background:#f7f7f8}
+  button.primary{background:#111820;color:#fff;border-color:#111820}
+  button.primary:hover{background:#1d2733}
+  button.danger{color:var(--up);border-color:#eececb}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .hint{font-size:12px;color:var(--dim);margin-top:8px}
+  .err{color:var(--up);font-size:13px;margin-top:8px;min-height:18px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}
+  .tabs button{border-radius:999px;padding:6px 14px;font-size:13px}
+  .tabs button.on{background:#111820;color:#fff;border-color:#111820}
+  .list{margin-top:6px}
+  .it{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .it:first-child{border-top:0}
+  .it .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .it .d{font-size:12px;color:var(--dim)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}
+  .ph{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fafafa;aspect-ratio:1}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph button{position:absolute;top:6px;right:6px;padding:2px 8px;font-size:12px;background:rgba(255,255,255,.92)}
+  .drop{border:1.5px dashed #cfd4da;border-radius:10px;padding:22px;text-align:center;color:var(--dim);font-size:13px}
+  .drop.hi{border-color:#111820;color:#111820;background:#fafafa}
+  .bar{display:flex;gap:10px;align-items:center;margin-top:16px;position:sticky;bottom:0;
+    background:linear-gradient(to top,var(--bg) 70%,rgba(243,244,246,.4));padding:12px 0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111820;color:#fff;
+    padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.on{opacity:1}
+  .hide{display:none!important}
+  @media (max-width:640px){ .wrap{padding:16px 12px 40px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>站点管理</h1>
+    <span class="st" id="st">检查登录状态…</span>
+    <a href="/home.html" style="font-size:12px;color:#6b7280;text-decoration:none">← 回首页</a>
+  </header>
+
+  <!-- 登录 -->
+  <div class="card" id="loginBox">
+    <h2>登录</h2>
+    <div class="row">
+      <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="6 位管理口令" maxlength="16">
+      <button class="primary" id="btnLogin" style="flex:0 0 auto">登录</button>
+    </div>
+    <div class="err" id="loginErr"></div>
+    <div class="hint">口令保存在服务器 <code>/opt/wx/out/admin.pin</code>，登录态是签名 cookie，7 天有效。</div>
+  </div>
+
+  <!-- 已登录 -->
+  <div id="app" class="hide">
+    <div class="tabs">
+      <button data-tab="article" class="on">文章</button>
+      <button data-tab="gallery">图集</button>
+    </div>
+
+    <!-- 文章 -->
+    <div class="card" data-panel="article">
+      <h2>文章</h2>
+      <div class="list" id="artList"></div>
+      <div style="margin-top:12px"><button id="btnNew">＋ 新建文章</button></div>
+    </div>
+
+    <div class="card hide" id="editBox">
+      <h2>编辑文章</h2>
+      <div class="lbl">标题</div>
+      <input type="text" id="fTitle" placeholder="标题">
+      <div class="row" style="margin-top:12px">
+        <div><div class="lbl">日期</div><input type="text" id="fDate" placeholder="2026-12-07"></div>
+        <div><div class="lbl">标签（逗号分隔）</div><input type="text" id="fTags" placeholder="随笔, 交易"></div>
+      </div>
+      <div class="lbl">封面图 URL（可留空）</div>
+      <input type="text" id="fCover" placeholder="/uploads/xxx.jpg">
+      <div class="lbl">正文（空行分段；可写 ![说明](/uploads/xx.jpg) 插图，或用上方上传后复制链接）</div>
+      <textarea id="fBody" placeholder="正文…"></textarea>
+      <div class="bar">
+        <button class="primary" id="btnSaveArt">保存这篇文章</button>
+        <button id="btnCancelArt">取消</button>
+        <input type="file" id="artImg" accept="image/jpeg,image/png,image/webp,image/gif" class="hide">
+        <button id="btnArtImg">插入图片</button>
+      </div>
+    </div>
+
+    <!-- 图集 -->
+    <div class="card" data-panel="gallery" style="display:none">
+      <h2>图集</h2>
+      <div class="drop" id="drop">把图片拖到这里，或
+        <label style="color:#111820;text-decoration:underline;cursor:pointer">选择文件
+          <input type="file" id="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="hide">
+        </label>
+        <div class="hint" style="margin-top:6px">jpg / png / webp / gif，单张 ≤ 8MB</div>
+      </div>
+      <div class="grid" id="galGrid"></div>
+    </div>
+
+    <div class="bar">
+      <button class="primary" id="btnPublish">保存到站点</button>
+      <button id="btnReload">重新载入线上内容</button>
+      <button id="btnLogout" class="danger">退出登录</button>
+      <span class="hint" id="dirty"></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var S = { articles: [], images: [], editing: -1, dirty: false, tab: 'article' };
+  var $ = function(id){ return document.getElementById(id); };
+
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('on'); }, 1800);
+  }
+  function api(path, opt){
+    opt = opt || {};
+    return fetch(path, Object.assign({ credentials: 'same-origin' }, opt)).then(function(r){
+      return r.text().then(function(txt){
+        var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e){ data = { raw: txt }; }
+        if (!r.ok) { var err = new Error((data && data.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+        return data;
+      });
+    });
+  }
+  function markDirty(v){
+    S.dirty = v;
+    $('dirty').textContent = v ? '有未保存改动' : '';
+  }
+
+  /* ---------- 登录态 ---------- */
+  function setAuthed(on){
+    $('loginBox').classList.toggle('hide', on);
+    $('app').classList.toggle('hide', !on);
+    $('st').innerHTML = on ? '<b>已登录</b> · 管理入口' : '未登录';
+  }
+  api('/api/auth').then(function(d){ setAuthed(!!d.authed); if (d.authed) load(); })
+    .catch(function(){ setAuthed(false); });
+
+  $('btnLogin').onclick = function(){
+    var pin = $('pin').value.trim();
+    if (!pin) return;
+    $('loginErr').textContent = '';
+    api('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ pin: pin }) })
+      .then(function(){ setAuthed(true); $('pin').value = ''; return load(); })
+      .catch(function(e){ $('loginErr').textContent = (e.status === 429) ? '尝试过多，稍后再试' : '口令不对'; });
+  };
+  $('pin').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnLogin').click(); });
+  $('btnLogout').onclick = function(){
+    api('/api/logout', { method:'POST' }).finally(function(){ setAuthed(false); });
+  };
+
+  /* ---------- 载入 / 发布 ---------- */
+  function load(){
+    return api('/api/content').then(function(d){
+      S.articles = (d.articles || []).slice();
+      S.images = (d.images || []).slice();
+      markDirty(false);
+      renderArts(); renderGal();
+      toast('已载入线上内容');
+    });
+  }
+  $('btnReload').onclick = function(){ if (S.dirty && !confirm('有未保存改动，确定重新载入？')) return; load(); };
+
+  $('btnPublish').onclick = function(){
+    var body = JSON.stringify({ articles: S.articles, images: S.images });
+    $('btnPublish').disabled = true;
+    api('/api/content', { method:'POST', headers:{'Content-Type':'application/json'}, body: body })
+      .then(function(d){ markDirty(false); toast('已发布 · ' + d.bytes + ' 字节'); })
+      .catch(function(e){ toast('发布失败：' + e.message); })
+      .finally(function(){ $('btnPublish').disabled = false; });
+  };
+
+  /* ---------- tab ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){
+    b.onclick = function(){
+      S.tab = b.getAttribute('data-tab');
+      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(x){ x.classList.toggle('on', x === b); });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function(p){
+        p.style.display = (p.getAttribute('data-panel') === S.tab) ? '' : 'none';
+      });
+    };
+  });
+
+  /* ---------- 文章 ---------- */
+  function renderArts(){
+    var box = $('artList');
+    if (!S.articles.length) { box.innerHTML = '<div class="hint">还没有文章，点下面新建。</div>'; return; }
+    box.innerHTML = S.articles.map(function(a, i){
+      return '<div class="it"><span class="d">' + (a.date || '—') + '</span>'
+        + '<span class="t">' + esc(a.title || '(无标题)') + '</span>'
+        + '<button data-edit="' + i + '">编辑</button>'
+        + '<button class="danger" data-del="' + i + '">删</button></div>';
+    }).join('');
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+  $('artList').addEventListener('click', function(e){
+    var t = e.target;
+    if (t.dataset.edit != null) openEdit(+t.dataset.edit);
+    if (t.dataset.del != null) {
+      if (!confirm('删除这篇文章？')) return;
+      S.articles.splice(+t.dataset.del, 1); renderArts(); markDirty(true); toast('已删除（记得保存到站点）');
+    }
+  });
+
+  function openEdit(i){
+    S.editing = i;
+    var a = (i >= 0) ? S.articles[i] : { title:'', date: new Date().toISOString().slice(0,10), tags:[], cover:'', body:'' };
+    $('fTitle').value = a.title || '';
+    $('fDate').value = a.date || '';
+    $('fTags').value = (a.tags || []).join(', ');
+    $('fCover').value = a.cover || '';
+    $('fBody').value = a.body || '';
+    $('editBox').classList.remove('hide');
+    $('fTitle').focus();
+  }
+  $('btnNew').onclick = function(){ openEdit(-1); };
+  $('btnCancelArt').onclick = function(){ $('editBox').classList.add('hide'); S.editing = -1; };
+
+  $('btnSaveArt').onclick = function(){
+    var title = $('fTitle').value.trim();
+    if (!title) { toast('标题不能为空'); return; }
+    var art = {
+      id: (S.editing >= 0 && S.articles[S.editing].id) || ('a' + Date.now()),
+      title: title,
+      date: $('fDate').value.trim(),
+      tags: $('fTags').value.split(',').map(function(s){ return s.trim(); }).filter(Boolean),
+      cover: $('fCover').value.trim(),
+      body: $('fBody').value
+    };
+    if (S.editing >= 0) S.articles[S.editing] = art; else S.articles.unshift(art);
+    renderArts(); markDirty(true);
+    $('editBox').classList.add('hide'); S.editing = -1;
+    toast('已保存草稿（点底部「保存到站点」生效）');
+  };
+
+  /* ---------- 图片上传 ---------- */
+  function uploadFiles(files){
+    files = Array.prototype.slice.call(files || []).filter(function(f){ return f.type.indexOf('image/') === 0; });
+    if (!files.length) return;
+    var i = 0;
+    (function next(){
+      if (i >= files.length) { renderGal(); markDirty(true); return; }
+      var f = files[i++];
+      var fd = new FormData(); fd.append('file', f);
+      api('/api/upload', { method:'POST', body: fd }).then(function(d){
+        S.images.unshift(d.url);
+        toast('已上传 ' + d.name + '（' + Math.round(d.bytes/1024) + ' KB）');
+        renderGal(); markDirty(true);
+      }).catch(function(e){ toast('上传失败：' + e.message); }).finally(next);
+    })();
+  }
+  $('files').addEventListener('change', function(e){ uploadFiles(e.target.files); e.target.value = ''; });
+  $('btnArtImg').onclick = function(){ $('artImg').click(); };
+  $('artImg').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var fd = new FormData(); fd.append('file', f);
+    api('/api/upload', { method:'POST', body: fd }).then(function(d){
+      var ta = $('fBody');
+      ta.value = ta.value + '\n\n![' + (f.name || '图片') + '](' + d.url + ')\n';
+      toast('已插入 ' + d.url);
+    }).catch(function(e){ toast('上传失败：' + e.message); });
+    e.target.value = '';
+  });
+
+  var drop = $('drop');
+  ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add('hi'); }); });
+  ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove('hi'); }); });
+  drop.addEventListener('drop', function(e){ uploadFiles(e.dataTransfer.files); });
+
+  function renderGal(){
+    var g = $('galGrid');
+    if (!S.images.length) { g.innerHTML = ''; return; }
+    g.innerHTML = S.images.map(function(u){
+      var n = u.split('/').pop();
+      return '<div class="ph"><img src="' + esc(u) + '" alt="" loading="lazy">'
+        + '<button class="danger" data-img="' + esc(n) + '">删</button></div>';
+    }).join('');
+  }
+  $('galGrid').addEventListener('click', function(e){
+    var n = e.target.dataset.img;
+    if (!n) return;
+    if (!confirm('从图集与服务器删除这张图？')) return;
+    api('/api/image?name=' + encodeURIComponent(n), { method:'DELETE' }).then(function(){
+      S.images = S.images.filter(function(u){ return u.split('/').pop() !== n; });
+      renderGal(); markDirty(true); toast('已删除');
+    }).catch(function(e){ toast('删除失败：' + e.message); });
+  });
+})();
+</script>
+</body>
+</html>
